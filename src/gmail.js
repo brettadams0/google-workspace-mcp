@@ -201,7 +201,7 @@ export const MAX_RECIPIENTS = 100;
 export const MAX_ATTACHMENTS = 10;
 
 export function registerGmailTools(server, getClient) {
-  const attachmentShape = z.object({
+  const attachmentShape = z.strictObject({
     filename: z.string().describe('Attachment file name including extension, e.g. "report.pdf".'),
     mimeType: z.string().optional().describe('MIME type, e.g. "application/pdf". Defaults to application/octet-stream.'),
     content: z.string().describe('Base64-encoded file content'),
@@ -215,7 +215,7 @@ export function registerGmailTools(server, getClient) {
   const recipients = (field) =>
     z.array(emailAddress()).max(MAX_RECIPIENTS, `${field} accepts at most ${MAX_RECIPIENTS} addresses.`);
 
-  const emailShape = {
+  const emailSchema = z.strictObject({
     to: recipients('to').min(1).describe('Recipient email addresses.'),
     cc: recipients('cc').optional().describe('Carbon-copy recipients.'),
     bcc: recipients('bcc').optional().describe('Blind carbon-copy recipients, hidden from the others.'),
@@ -227,7 +227,7 @@ export function registerGmailTools(server, getClient) {
       .max(MAX_ATTACHMENTS, `attachments accepts at most ${MAX_ATTACHMENTS} files.`)
       .optional()
       .describe('Files to attach.'),
-  };
+  });
 
   server.registerTool(
     'gmail_send_email',
@@ -236,7 +236,7 @@ export function registerGmailTools(server, getClient) {
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
       description:
         'Sends an email immediately from the authorized Gmail account, optionally with file attachments. This is a real send with no draft/review step and cannot be undone.',
-      inputSchema: emailShape,
+      inputSchema: emailSchema,
     },
     async (params) => {
       const data = await sendEmail(await getClient(), params);
@@ -250,7 +250,7 @@ export function registerGmailTools(server, getClient) {
       title: 'Create Gmail draft',
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
       description: 'Creates a draft email, optionally with file attachments, that a human must open and send manually from Gmail.',
-      inputSchema: emailShape,
+      inputSchema: emailSchema,
     },
     async (params) => {
       const data = await createDraft(await getClient(), params);

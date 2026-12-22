@@ -63,11 +63,11 @@ export function registerCalendarTools(server, getClient) {
   // Google's event API distinguishes timed events from all-day ones by which
   // field is set, and supplying both is the usual cause of a confusing 400.
   const dateTimeShape = z
-    .object({
-      dateTime: z.string().optional().describe('RFC 3339 timestamp for a timed event, e.g. "2026-08-01T14:30:00-04:00". Use this or date, never both.'),
+    .strictObject({
+      dateTime: z.string().optional().describe('RFC 3339 timestamp, e.g. "2026-08-01T14:30:00-04:00". Mutually exclusive with date.'),
       // The classic off-by-one: a one-day event on the 1st ends on the 2nd.
-      date: z.string().optional().describe('YYYY-MM-DD for an all-day event; an all-day end date is exclusive. Use this or dateTime, never both.'),
-      timeZone: z.string().optional().describe('IANA time zone name, e.g. "America/Toronto". Optional when dateTime carries an offset.'),
+      date: z.string().optional().describe('YYYY-MM-DD for all-day events. End date is exclusive. Mutually exclusive with dateTime.'),
+      timeZone: z.string().optional().describe('IANA time zone, e.g. "America/Toronto". Optional with a timestamp offset.'),
     })
     .describe('Set dateTime for a timed event, or date for an all-day one.');
 
@@ -105,8 +105,8 @@ export function registerCalendarTools(server, getClient) {
       title: 'Create calendar event',
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
       description:
-        'Creates a real event on the calendar immediately and, by default, emails an invitation to every attendee listed. No confirmation step.',
-      inputSchema: {
+        'Creates a calendar event immediately and emails an invitation to each attendee by default. No confirmation step.',
+      inputSchema: z.strictObject({
         calendarId: CALENDAR_ID,
         summary: z.string().describe('Event title, shown in the calendar grid.'),
         description: z.string().optional().describe('Longer event notes, shown in the event detail view.'),
@@ -118,14 +118,14 @@ export function registerCalendarTools(server, getClient) {
           .array(emailAddress())
           .max(MAX_ATTENDEES, `attendees accepts at most ${MAX_ATTENDEES} addresses.`)
           .optional()
-          .describe('Attendee email addresses. Adding someone sends them a real invitation immediately.'),
+          .describe('Attendee email addresses. Invitations follow sendUpdates.'),
         recurrence: z
           .array(z.string())
           .max(MAX_RECURRENCE_LINES, `recurrence accepts at most ${MAX_RECURRENCE_LINES} lines.`)
           .optional()
           .describe('RFC 5545 RRULE lines, e.g. ["RRULE:FREQ=WEEKLY;INTERVAL=1"]'),
         sendUpdates: SEND_UPDATES,
-      },
+      }),
     },
     async (args) => {
       const event = await createEvent(await getClient(), args);
@@ -139,14 +139,14 @@ export function registerCalendarTools(server, getClient) {
       title: 'Update calendar event',
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
       description: 'Updates fields on an existing calendar event immediately and, by default, emails the change to its attendees.',
-      inputSchema: {
+      inputSchema: z.strictObject({
         calendarId: CALENDAR_ID,
         eventId: EVENT_ID,
         updates: z
           .record(z.string(), z.any())
           .describe('Partial event object with only the fields to change, e.g. {"summary":"New title"} or {"start":{"dateTime":"..."}}. Unlisted fields are left as they are.'),
         sendUpdates: SEND_UPDATES,
-      },
+      }),
     },
     async (args) => {
       const event = await updateEvent(await getClient(), args);
@@ -161,7 +161,7 @@ export function registerCalendarTools(server, getClient) {
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
       description:
         'Permanently deletes a calendar event and, by default, emails a cancellation to its attendees. No confirmation step, not reversible.',
-      inputSchema: { calendarId: CALENDAR_ID, eventId: EVENT_ID, sendUpdates: SEND_UPDATES },
+      inputSchema: z.strictObject({ calendarId: CALENDAR_ID, eventId: EVENT_ID, sendUpdates: SEND_UPDATES }),
     },
     async (args) => {
       await deleteEvent(await getClient(), args);

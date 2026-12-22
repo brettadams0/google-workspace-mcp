@@ -17,12 +17,13 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Creates a real event on the calendar immediately and, by default, emails an invitation to every attendee listed. No confirmation step.",
+      "description": "Creates a calendar event immediately and emails an invitation to each attendee by default. No confirmation step.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
         "properties": {
           "attendees": {
-            "description": "Attendee email addresses. Adding someone sends them a real invitation immediately.",
+            "description": "Attendee email addresses. Invitations follow sendUpdates.",
             "items": {
               "format": "email",
               "type": "string"
@@ -39,18 +40,19 @@
             "type": "string"
           },
           "end": {
+            "additionalProperties": false,
             "description": "Set dateTime for a timed event, or date for an all-day one.",
             "properties": {
               "date": {
-                "description": "YYYY-MM-DD for an all-day event; an all-day end date is exclusive. Use this or dateTime, never both.",
+                "description": "YYYY-MM-DD for all-day events. End date is exclusive. Mutually exclusive with dateTime.",
                 "type": "string"
               },
               "dateTime": {
-                "description": "RFC 3339 timestamp for a timed event, e.g. \"2026-08-01T14:30:00-04:00\". Use this or date, never both.",
+                "description": "RFC 3339 timestamp, e.g. \"2026-08-01T14:30:00-04:00\". Mutually exclusive with date.",
                 "type": "string"
               },
               "timeZone": {
-                "description": "IANA time zone name, e.g. \"America/Toronto\". Optional when dateTime carries an offset.",
+                "description": "IANA time zone, e.g. \"America/Toronto\". Optional with a timestamp offset.",
                 "type": "string"
               }
             },
@@ -78,18 +80,19 @@
             "type": "string"
           },
           "start": {
+            "additionalProperties": false,
             "description": "Set dateTime for a timed event, or date for an all-day one.",
             "properties": {
               "date": {
-                "description": "YYYY-MM-DD for an all-day event; an all-day end date is exclusive. Use this or dateTime, never both.",
+                "description": "YYYY-MM-DD for all-day events. End date is exclusive. Mutually exclusive with dateTime.",
                 "type": "string"
               },
               "dateTime": {
-                "description": "RFC 3339 timestamp for a timed event, e.g. \"2026-08-01T14:30:00-04:00\". Use this or date, never both.",
+                "description": "RFC 3339 timestamp, e.g. \"2026-08-01T14:30:00-04:00\". Mutually exclusive with date.",
                 "type": "string"
               },
               "timeZone": {
-                "description": "IANA time zone name, e.g. \"America/Toronto\". Optional when dateTime carries an offset.",
+                "description": "IANA time zone, e.g. \"America/Toronto\". Optional with a timestamp offset.",
                 "type": "string"
               }
             },
@@ -119,6 +122,7 @@
       "description": "Permanently deletes a calendar event and, by default, emails a cancellation to its attendees. No confirmation step, not reversible.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
         "properties": {
           "calendarId": {
             "description": "Calendar id, e.g. \"you@gmail.com\". Defaults to \"primary\", the main calendar.",
@@ -187,6 +191,7 @@
       "description": "Updates fields on an existing calendar event immediately and, by default, emails the change to its attendees.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
         "properties": {
           "calendarId": {
             "description": "Calendar id, e.g. \"you@gmail.com\". Defaults to \"primary\", the main calendar.",
@@ -268,10 +273,12 @@
       "description": "Creates a draft email, optionally with file attachments, that a human must open and send manually from Gmail.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
         "properties": {
           "attachments": {
             "description": "Files to attach.",
             "items": {
+              "additionalProperties": false,
               "properties": {
                 "content": {
                   "description": "Base64-encoded file content",
@@ -375,10 +382,12 @@
       "description": "Sends an email immediately from the authorized Gmail account, optionally with file attachments. This is a real send with no draft/review step and cannot be undone.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
         "properties": {
           "attachments": {
             "description": "Files to attach.",
             "items": {
+              "additionalProperties": false,
               "properties": {
                 "content": {
                   "description": "Base64-encoded file content",

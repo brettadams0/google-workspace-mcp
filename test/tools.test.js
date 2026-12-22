@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 
 import { MAX_ATTACHMENTS, MAX_RECIPIENTS, buildRawMessage, encodeHeaderValue, registerGmailTools } from '../src/gmail.js';
@@ -514,12 +517,81 @@ test('the server reports the version in package.json', async () => {
 /** Validation messages for one field of a tool's input, as the SDK would see them. */
 function fieldErrors(toolName, args, field) {
   const { inputSchema } = collectTools().get(toolName).config;
-  const result = z.object(inputSchema).safeParse(args);
+  const schema = inputSchema instanceof z.ZodObject ? inputSchema : z.object(inputSchema);
+  const result = schema.safeParse(args);
   if (result.success) return [];
   return result.error.issues.filter((issue) => issue.path[0] === field).map((issue) => issue.message);
 }
 
 const addresses = (n) => Array.from({ length: n }, (_, i) => `person${i}@example.com`);
+
+test('Calendar and Gmail write schemas reject invalid arguments before requesting Google', async (t) => {
+  const auth = recordingAuth({ id: 'mock-id', summary: 'Lunch' });
+  const getClient = t.mock.fn(() => auth);
+  const server = new McpServer({ name: 'google-workspace-test', version: VERSION });
+  registerCalendarTools(server, getClient);
+  registerGmailTools(server, getClient);
+  const client = new Client({ name: 'test', version: '1.0.0' });
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  t.after(() => client.close());
+  await server.connect(serverTransport);
+  await client.connect(clientTransport);
+
+  const { tools } = await client.listTools();
+  const schemas = new Map(tools.map(({ name, inputSchema }) => [name, inputSchema]));
+  const event = { summary: 'Lunch', start: { date: '2026-12-22' }, end: { date: '2026-12-23' } };
+  const update = { eventId: 'mock-id', updates: { summary: 'New title', visibility: 'private' } };
+  const deletion = { eventId: 'mock-id' };
+  const email = { to: ['person@example.com'], subject: 'Hello', body: 'Hi' };
+  const calendarCases = [
+    ['calendar_create_event', event],
+    ['calendar_update_event', update],
+    ['calendar_delete_event', deletion],
+  ];
+  const gmailWrites = ['gmail_send_email', 'gmail_create_draft'];
+  for (const name of [...calendarCases.map(([name]) => name), ...gmailWrites]) {
+    assert.equal(schemas.get(name).additionalProperties, false, name);
+  }
+  const eventSchema = schemas.get('calendar_create_event').properties;
+  assert.equal(eventSchema.start.additionalProperties, false);
+  assert.equal(eventSchema.end.additionalProperties, false);
+  assert.equal(eventSchema.attendees.items.format, 'email');
+  assert.equal(eventSchema.attendees.items.pattern, undefined);
+
+  const invalid = [
+    ...calendarCases.map(([name, args]) => [name, { ...args, sendUpdate: 'none' }, /sendUpdate/]),
+    ['calendar_create_event', { ...event, start: { dat: '2026-12-22' } }, /dat/],
+    ['calendar_create_event', { ...event, attendees: ['invalid'] }, /email/i],
+    ['calendar_create_event', { ...event, attendees: addresses(MAX_ATTENDEES + 1) }, /at most 100 addresses/],
+    ['calendar_create_event', { ...event, recurrence: Array(MAX_RECURRENCE_LINES + 1).fill('RRULE:FREQ=WEEKLY') }, /at most 10 lines/],
+    ...gmailWrites.map((name) => [name, { ...email, bccs: ['hidden@example.com'] }, /bccs/]),
+    ['gmail_send_email', { ...email, bcc: ['invalid'] }, /email/i],
+    ['gmail_send_email', { ...email, bcc: addresses(MAX_RECIPIENTS + 1) }, /at most 100 addresses/],
+    ['gmail_send_email', { ...email, attachments: Array(MAX_ATTACHMENTS + 1).fill({ filename: 'a.txt', content: 'aGk=' }) }, /at most 10 files/],
+    ['gmail_send_email', { ...email, attachments: [{ filename: 'a.txt', content: 'aGk=', mimetype: 'text/plain' }] }, /mimetype/],
+  ];
+  for (const [name, args, message] of invalid) {
+    const result = await client.callTool({ name, arguments: args });
+    assert.equal(result.isError, true, name);
+    assert.match(result.content[0].text, message);
+  }
+  assert.equal(getClient.mock.callCount(), 0);
+  assert.deepEqual(auth.requests, []);
+
+  for (const [name, args] of calendarCases) {
+    const result = await client.callTool({ name, arguments: { ...args, sendUpdates: 'none' } });
+    assert.ok(!result.isError, result.content[0].text);
+  }
+  assert.deepEqual(auth.requests.map(({ params }) => params.sendUpdates), ['none', 'none', 'none']);
+  assert.deepEqual(auth.requests[1].data, update.updates);
+
+  for (const name of gmailWrites) {
+    const result = await client.callTool({ name, arguments: { ...email, bcc: ['hidden@example.com'] } });
+    assert.ok(!result.isError, result.content[0].text);
+  }
+  assert.match(decode(auth.requests[3].data.raw), /^Bcc: hidden@example\.com$/m);
+  assert.match(decode(auth.requests[4].data.message.raw), /^Bcc: hidden@example\.com$/m);
+});
 
 for (const tool of ['gmail_send_email', 'gmail_create_draft']) {
   for (const field of ['to', 'cc', 'bcc']) {
