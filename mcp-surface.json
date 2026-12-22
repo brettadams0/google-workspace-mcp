@@ -32,38 +32,38 @@
             "type": "array"
           },
           "calendarId": {
-            "description": "Calendar id, e.g. \"you@gmail.com\". Defaults to \"primary\", the main calendar.",
+            "description": "Defaults to \"primary\".",
             "type": "string"
           },
           "description": {
-            "description": "Longer event notes, shown in the event detail view.",
+            "description": "Event notes.",
             "type": "string"
           },
           "end": {
             "additionalProperties": false,
-            "description": "Set dateTime for a timed event, or date for an all-day one.",
+            "description": "Use dateTime or date.",
             "properties": {
               "date": {
-                "description": "YYYY-MM-DD for all-day events. End date is exclusive. Mutually exclusive with dateTime.",
+                "description": "YYYY-MM-DD. All-day end date is exclusive.",
                 "type": "string"
               },
               "dateTime": {
-                "description": "RFC 3339 timestamp, e.g. \"2026-08-01T14:30:00-04:00\". Mutually exclusive with date.",
+                "description": "RFC 3339 timestamp.",
                 "type": "string"
               },
               "timeZone": {
-                "description": "IANA time zone, e.g. \"America/Toronto\". Optional with a timestamp offset.",
+                "description": "IANA zone if no timestamp offset.",
                 "type": "string"
               }
             },
             "type": "object"
           },
           "location": {
-            "description": "Free-text location, e.g. an address or a room name.",
+            "description": "Free-text location.",
             "type": "string"
           },
           "recurrence": {
-            "description": "RFC 5545 RRULE lines, e.g. [\"RRULE:FREQ=WEEKLY;INTERVAL=1\"]",
+            "description": "RFC 5545 recurrence lines.",
             "items": {
               "type": "string"
             },
@@ -71,7 +71,7 @@
             "type": "array"
           },
           "sendUpdates": {
-            "description": "Who Google emails about the change. Defaults to \"all\".",
+            "description": "Email recipients. Default: \"all\".",
             "enum": [
               "all",
               "externalOnly",
@@ -81,25 +81,25 @@
           },
           "start": {
             "additionalProperties": false,
-            "description": "Set dateTime for a timed event, or date for an all-day one.",
+            "description": "Use dateTime or date.",
             "properties": {
               "date": {
-                "description": "YYYY-MM-DD for all-day events. End date is exclusive. Mutually exclusive with dateTime.",
+                "description": "YYYY-MM-DD. All-day end date is exclusive.",
                 "type": "string"
               },
               "dateTime": {
-                "description": "RFC 3339 timestamp, e.g. \"2026-08-01T14:30:00-04:00\". Mutually exclusive with date.",
+                "description": "RFC 3339 timestamp.",
                 "type": "string"
               },
               "timeZone": {
-                "description": "IANA time zone, e.g. \"America/Toronto\". Optional with a timestamp offset.",
+                "description": "IANA zone if no timestamp offset.",
                 "type": "string"
               }
             },
             "type": "object"
           },
           "summary": {
-            "description": "Event title, shown in the calendar grid.",
+            "description": "Event title.",
             "type": "string"
           }
         },
@@ -119,21 +119,21 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Permanently deletes a calendar event and, by default, emails a cancellation to its attendees. No confirmation step, not reversible.",
+      "description": "Permanently deletes an event without confirmation. Emails attendees by default.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": false,
         "properties": {
           "calendarId": {
-            "description": "Calendar id, e.g. \"you@gmail.com\". Defaults to \"primary\", the main calendar.",
+            "description": "Defaults to \"primary\".",
             "type": "string"
           },
           "eventId": {
-            "description": "Event id as returned by calendar_list_events. Not the event title.",
+            "description": "ID from calendar_list_events.",
             "type": "string"
           },
           "sendUpdates": {
-            "description": "Who Google emails about the change. Defaults to \"all\".",
+            "description": "Email recipients. Default: \"all\".",
             "enum": [
               "all",
               "externalOnly",
@@ -154,26 +154,26 @@
         "openWorldHint": true,
         "readOnlyHint": true
       },
-      "description": "Lists upcoming events on a Google Calendar.",
+      "description": "Lists upcoming Calendar events.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "properties": {
           "calendarId": {
-            "description": "Calendar id, e.g. \"you@gmail.com\". Defaults to \"primary\", the main calendar.",
+            "description": "Defaults to \"primary\".",
             "type": "string"
           },
           "maxResults": {
-            "description": "Maximum events to return. Defaults to 20.",
+            "description": "Default: 20.",
             "maximum": 100,
             "minimum": 1,
             "type": "integer"
           },
           "timeMax": {
-            "description": "Only return events starting before this RFC 3339 timestamp.",
+            "description": "Event start before RFC 3339 time.",
             "type": "string"
           },
           "timeMin": {
-            "description": "Only return events ending after this RFC 3339 timestamp, e.g. \"2026-08-01T00:00:00Z\". Defaults to now.",
+            "description": "Event end after RFC 3339 time. Default: now.",
             "type": "string"
           }
         },
@@ -188,21 +188,21 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Updates fields on an existing calendar event immediately and, by default, emails the change to its attendees.",
+      "description": "Updates an event immediately and emails attendees by default.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": false,
         "properties": {
           "calendarId": {
-            "description": "Calendar id, e.g. \"you@gmail.com\". Defaults to \"primary\", the main calendar.",
+            "description": "Defaults to \"primary\".",
             "type": "string"
           },
           "eventId": {
-            "description": "Event id as returned by calendar_list_events. Not the event title.",
+            "description": "ID from calendar_list_events.",
             "type": "string"
           },
           "sendUpdates": {
-            "description": "Who Google emails about the change. Defaults to \"all\".",
+            "description": "Email recipients. Default: \"all\".",
             "enum": [
               "all",
               "externalOnly",
@@ -211,10 +211,335 @@
             "type": "string"
           },
           "updates": {
-            "additionalProperties": {},
-            "description": "Partial event object with only the fields to change, e.g. {\"summary\":\"New title\"} or {\"start\":{\"dateTime\":\"...\"}}. Unlisted fields are left as they are.",
-            "propertyNames": {
-              "type": "string"
+            "additionalProperties": false,
+            "description": "Only fields to change. Set sendUpdates separately.",
+            "properties": {
+              "anyoneCanAddSelf": {
+                "type": "boolean"
+              },
+              "attendees": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "additionalGuests": {
+                      "maximum": 9007199254740991,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "comment": {
+                      "type": "string"
+                    },
+                    "displayName": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "format": "email",
+                      "type": "string"
+                    },
+                    "optional": {
+                      "type": "boolean"
+                    },
+                    "resource": {
+                      "type": "boolean"
+                    },
+                    "responseStatus": {
+                      "enum": [
+                        "needsAction",
+                        "declined",
+                        "tentative",
+                        "accepted"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "email"
+                  ],
+                  "type": "object"
+                },
+                "maxItems": 100,
+                "type": "array"
+              },
+              "attendeesOmitted": {
+                "type": "boolean"
+              },
+              "colorId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "description": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "end": {
+                "additionalProperties": false,
+                "description": "Date or RFC 3339 time. Local time needs a zone.",
+                "properties": {
+                  "date": {
+                    "format": "date",
+                    "type": "string"
+                  },
+                  "dateTime": {
+                    "type": "string"
+                  },
+                  "timeZone": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "endTimeUnspecified": {
+                "type": "boolean"
+              },
+              "extendedProperties": {
+                "additionalProperties": false,
+                "properties": {
+                  "private": {
+                    "additionalProperties": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "type": "object"
+                  },
+                  "shared": {
+                    "additionalProperties": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "type": "object"
+                  }
+                },
+                "type": "object"
+              },
+              "focusTimeProperties": {
+                "additionalProperties": false,
+                "properties": {
+                  "autoDeclineMode": {
+                    "enum": [
+                      "declineNone",
+                      "declineAllConflictingInvitations",
+                      "declineOnlyNewConflictingInvitations"
+                    ],
+                    "type": "string"
+                  },
+                  "chatStatus": {
+                    "enum": [
+                      "available",
+                      "doNotDisturb"
+                    ],
+                    "type": "string"
+                  },
+                  "declineMessage": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "guestsCanInviteOthers": {
+                "type": "boolean"
+              },
+              "guestsCanModify": {
+                "type": "boolean"
+              },
+              "guestsCanSeeOtherGuests": {
+                "type": "boolean"
+              },
+              "location": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "outOfOfficeProperties": {
+                "additionalProperties": false,
+                "properties": {
+                  "autoDeclineMode": {
+                    "enum": [
+                      "declineNone",
+                      "declineAllConflictingInvitations",
+                      "declineOnlyNewConflictingInvitations"
+                    ],
+                    "type": "string"
+                  },
+                  "declineMessage": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "recurrence": {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "type": "array"
+              },
+              "reminders": {
+                "additionalProperties": false,
+                "properties": {
+                  "overrides": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "method": {
+                          "enum": [
+                            "email",
+                            "popup"
+                          ],
+                          "type": "string"
+                        },
+                        "minutes": {
+                          "maximum": 40320,
+                          "minimum": 0,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "method",
+                        "minutes"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 5,
+                    "type": "array"
+                  },
+                  "useDefault": {
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              },
+              "sequence": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              "source": {
+                "additionalProperties": false,
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "format": "uri",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "start": {
+                "additionalProperties": false,
+                "description": "Date or RFC 3339 time. Local time needs a zone.",
+                "properties": {
+                  "date": {
+                    "format": "date",
+                    "type": "string"
+                  },
+                  "dateTime": {
+                    "type": "string"
+                  },
+                  "timeZone": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "status": {
+                "enum": [
+                  "confirmed",
+                  "tentative",
+                  "cancelled"
+                ],
+                "type": "string"
+              },
+              "summary": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "transparency": {
+                "enum": [
+                  "opaque",
+                  "transparent"
+                ],
+                "type": "string"
+              },
+              "visibility": {
+                "enum": [
+                  "default",
+                  "public",
+                  "private",
+                  "confidential"
+                ],
+                "type": "string"
+              },
+              "workingLocationProperties": {
+                "additionalProperties": false,
+                "properties": {
+                  "customLocation": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "homeOffice": {
+                    "additionalProperties": false,
+                    "properties": {},
+                    "type": "object"
+                  },
+                  "officeLocation": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "buildingId": {
+                        "type": "string"
+                      },
+                      "deskId": {
+                        "type": "string"
+                      },
+                      "floorId": {
+                        "type": "string"
+                      },
+                      "floorSectionId": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "type": {
+                    "enum": [
+                      "homeOffice",
+                      "officeLocation",
+                      "customLocation"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "type": "object"
+              }
             },
             "type": "object"
           }
@@ -234,24 +559,24 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Creates a new file in Google Drive with the given text content. Scoped to drive.file: it can only manage files it created itself, and cannot read or edit pre-existing Drive files.",
+      "description": "Creates a text file in Drive. Access is limited to files created by this app.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "properties": {
           "content": {
-            "description": "File contents as plain text.",
+            "description": "Plain text.",
             "type": "string"
           },
           "mimeType": {
-            "description": "MIME type, e.g. \"text/plain\", \"text/markdown\", \"text/csv\". Use \"application/vnd.google-apps.document\" to create a Google Doc. Defaults to \"text/plain\".",
+            "description": "Default: \"text/plain\". For a Google Doc, use \"application/vnd.google-apps.document\".",
             "type": "string"
           },
           "name": {
-            "description": "File name including extension, e.g. \"notes.md\". Drive allows duplicate names in the same folder.",
+            "description": "Include the extension. Drive permits duplicates.",
             "type": "string"
           },
           "parentFolderId": {
-            "description": "Id of the destination folder — the string after \"/folders/\" in its URL. Omit to create in My Drive root.",
+            "description": "ID after \"/folders/\". Defaults to My Drive root.",
             "type": "string"
           }
         },
@@ -270,7 +595,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Creates a draft email, optionally with file attachments, that a human must open and send manually from Gmail.",
+      "description": "Creates a draft for manual review and sending in Gmail.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": false,
@@ -303,7 +628,7 @@
             "type": "array"
           },
           "bcc": {
-            "description": "Blind carbon-copy recipients, hidden from the others.",
+            "description": "Hidden recipients.",
             "items": {
               "format": "email",
               "type": "string"
@@ -312,11 +637,11 @@
             "type": "array"
           },
           "body": {
-            "description": "Plain-text body. Also the fallback part when htmlBody is given.",
+            "description": "Plain-text body and HTML fallback.",
             "type": "string"
           },
           "cc": {
-            "description": "Carbon-copy recipients.",
+            "description": "Copy recipients.",
             "items": {
               "format": "email",
               "type": "string"
@@ -325,7 +650,7 @@
             "type": "array"
           },
           "htmlBody": {
-            "description": "HTML body, sent alongside body as multipart/alternative.",
+            "description": "HTML alternative.",
             "type": "string"
           },
           "subject": {
@@ -333,7 +658,7 @@
             "type": "string"
           },
           "to": {
-            "description": "Recipient email addresses.",
+            "description": "Recipients.",
             "items": {
               "format": "email",
               "type": "string"
@@ -357,12 +682,12 @@
         "openWorldHint": true,
         "readOnlyHint": true
       },
-      "description": "Lists existing draft emails in the authorized Gmail account.",
+      "description": "Lists Gmail drafts.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "properties": {
           "maxResults": {
-            "description": "Maximum drafts to return. Defaults to 10.",
+            "description": "Default: 10.",
             "maximum": 50,
             "minimum": 1,
             "type": "integer"
@@ -379,7 +704,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Sends an email immediately from the authorized Gmail account, optionally with file attachments. This is a real send with no draft/review step and cannot be undone.",
+      "description": "Sends Gmail immediately without review. Cannot be undone.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": false,
@@ -412,7 +737,7 @@
             "type": "array"
           },
           "bcc": {
-            "description": "Blind carbon-copy recipients, hidden from the others.",
+            "description": "Hidden recipients.",
             "items": {
               "format": "email",
               "type": "string"
@@ -421,11 +746,11 @@
             "type": "array"
           },
           "body": {
-            "description": "Plain-text body. Also the fallback part when htmlBody is given.",
+            "description": "Plain-text body and HTML fallback.",
             "type": "string"
           },
           "cc": {
-            "description": "Carbon-copy recipients.",
+            "description": "Copy recipients.",
             "items": {
               "format": "email",
               "type": "string"
@@ -434,7 +759,7 @@
             "type": "array"
           },
           "htmlBody": {
-            "description": "HTML body, sent alongside body as multipart/alternative.",
+            "description": "HTML alternative.",
             "type": "string"
           },
           "subject": {
@@ -442,7 +767,7 @@
             "type": "string"
           },
           "to": {
-            "description": "Recipient email addresses.",
+            "description": "Recipients.",
             "items": {
               "format": "email",
               "type": "string"
@@ -466,16 +791,16 @@
         "openWorldHint": true,
         "readOnlyHint": true
       },
-      "description": "Reads cell values from a range in a Google Sheet (e.g. range \"Sheet1!A1:C10\").",
+      "description": "Reads cells from a Sheets range.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "properties": {
           "range": {
-            "description": "A1 notation range, e.g. \"Sheet1!A1:C10\", or a bare sheet name like \"Sheet1\" for all data. Quote sheet names containing spaces: \"'My Sheet'!A1:B2\".",
+            "description": "A1 range, e.g. \"'My Sheet'!A1:B2\", or sheet name for all data.",
             "type": "string"
           },
           "spreadsheetId": {
-            "description": "Spreadsheet id — the long string between \"/d/\" and \"/edit\" in the sheet URL. Not the sheet name.",
+            "description": "ID between \"/d/\" and \"/edit\" in the URL.",
             "type": "string"
           }
         },
@@ -494,20 +819,20 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Writes cell values into a range in a Google Sheet immediately, overwriting existing content in that range. No confirmation step.",
+      "description": "Writes to a Sheets range immediately, overwriting cells without confirmation.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "properties": {
           "range": {
-            "description": "A1 notation range to write into, e.g. \"Sheet1!A1\". The written block extends right and down from the start cell, overwriting whatever is there.",
+            "description": "A1 range or start cell, e.g. \"Sheet1!A1\".",
             "type": "string"
           },
           "spreadsheetId": {
-            "description": "Spreadsheet id — the long string between \"/d/\" and \"/edit\" in the sheet URL. Not the sheet name.",
+            "description": "ID between \"/d/\" and \"/edit\" in the URL.",
             "type": "string"
           },
           "valueInputOption": {
-            "description": "\"USER_ENTERED\" parses values as if typed, so \"=…\" becomes a live formula: never use it for text from web pages or messages. Defaults to \"RAW\".",
+            "description": "Default: \"RAW\". \"USER_ENTERED\" runs formulas. Never use it for web or message text.",
             "enum": [
               "RAW",
               "USER_ENTERED"
@@ -515,7 +840,7 @@
             "type": "string"
           },
           "values": {
-            "description": "Rows of cell values, outer array = rows, inner = columns. e.g. [[\"Name\",\"Score\"],[\"Ada\",91]].",
+            "description": "One array per row, e.g. [[\"Name\",\"Score\"],[\"Ada\",91]].",
             "items": {
               "items": {
                 "type": [
@@ -552,17 +877,17 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "properties": {
           "playlistId": {
-            "description": "Playlist id — the value after \"list=\" in a playlist URL, usually beginning \"PL\", \"UU\", or \"LL\".",
+            "description": "Value after \"list=\" in the URL.",
             "type": "string"
           },
           "position": {
-            "description": "Zero-based insert position. Omit to append to the end.",
+            "description": "Zero-based. Omit to append.",
             "maximum": 9007199254740991,
             "minimum": 0,
             "type": "integer"
           },
           "videoId": {
-            "description": "Video id: the 11-character code after \"watch?v=\" or \"youtu.be/\", not the full URL.",
+            "description": "11 chars after \"v=\" or \"youtu.be/\".",
             "type": "string"
           }
         },
@@ -586,11 +911,11 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "properties": {
           "description": {
-            "description": "Playlist description, max 5000 characters.",
+            "description": "Max 5000 characters.",
             "type": "string"
           },
           "privacyStatus": {
-            "description": "Visibility. Defaults to \"private\".",
+            "description": "Default: \"private\".",
             "enum": [
               "private",
               "public",
@@ -599,7 +924,7 @@
             "type": "string"
           },
           "title": {
-            "description": "Playlist title, max 150 characters.",
+            "description": "Max 150 characters.",
             "type": "string"
           }
         },
@@ -615,20 +940,20 @@
         "openWorldHint": true,
         "readOnlyHint": true
       },
-      "description": "Gets info for a channel by id, by @handle, or \"mine\" for the authorized account's own channel.",
+      "description": "Gets channel details. Provide exactly one of channelId, handle, or mine: true.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "properties": {
           "channelId": {
-            "description": "Channel id beginning \"UC\". Provide exactly one of channelId, handle, or mine.",
+            "description": "24-char ID starting with \"UC\".",
             "type": "string"
           },
           "handle": {
-            "description": "Channel @handle including the leading @, e.g. \"@mkbhd\".",
+            "description": "Include the leading @.",
             "type": "string"
           },
           "mine": {
-            "description": "Set true to return the authorized account's own channel.",
+            "description": "Use your own channel.",
             "type": "boolean"
           }
         },
@@ -646,13 +971,13 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "properties": {
           "maxResults": {
-            "description": "Maximum results to return. Defaults to 20.",
+            "description": "Default: 20.",
             "maximum": 100,
             "minimum": 1,
             "type": "integer"
           },
           "order": {
-            "description": "Comment ordering. Defaults to YouTube's own relevance ranking.",
+            "description": "Default: relevance.",
             "enum": [
               "time",
               "relevance"
@@ -660,7 +985,7 @@
             "type": "string"
           },
           "videoId": {
-            "description": "Video id: the 11-character code after \"watch?v=\" or \"youtu.be/\", not the full URL.",
+            "description": "11 chars after \"v=\" or \"youtu.be/\".",
             "type": "string"
           }
         },
@@ -676,14 +1001,14 @@
         "openWorldHint": true,
         "readOnlyHint": true
       },
-      "description": "Gets snippet, statistics (views/likes/comments), and content details for one or more video IDs.",
+      "description": "Gets video snippets, statistics, and content details.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "properties": {
           "videoIds": {
-            "description": "Video ids to look up in one call.",
+            "description": "IDs to fetch.",
             "items": {
-              "description": "Video id: the 11-character code after \"watch?v=\" or \"youtu.be/\", not the full URL.",
+              "description": "11 chars after \"v=\" or \"youtu.be/\".",
               "type": "string"
             },
             "maxItems": 50,
@@ -708,13 +1033,13 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "properties": {
           "maxResults": {
-            "description": "Maximum results to return. Defaults to 50.",
+            "description": "Default: 50.",
             "maximum": 50,
             "minimum": 1,
             "type": "integer"
           },
           "playlistId": {
-            "description": "Playlist id — the value after \"list=\" in a playlist URL, usually beginning \"PL\", \"UU\", or \"LL\".",
+            "description": "Value after \"list=\" in the URL.",
             "type": "string"
           }
         },
@@ -730,22 +1055,22 @@
         "openWorldHint": true,
         "readOnlyHint": true
       },
-      "description": "Lists playlists for \"mine\" or a given channel id.",
+      "description": "Lists playlists by channelId or mine: true for your own.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "properties": {
           "channelId": {
-            "description": "List playlists belonging to this channel. Omit and set mine=true for your own.",
+            "description": "24-char ID starting with \"UC\".",
             "type": "string"
           },
           "maxResults": {
-            "description": "Maximum results to return. Defaults to 25.",
+            "description": "Default: 25.",
             "maximum": 50,
             "minimum": 1,
             "type": "integer"
           },
           "mine": {
-            "description": "Set true to list the authorized account's own playlists.",
+            "description": "Use your own channel.",
             "type": "boolean"
           }
         },
@@ -763,7 +1088,7 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "properties": {
           "maxResults": {
-            "description": "Maximum results to return. Defaults to 50.",
+            "description": "Default: 50.",
             "maximum": 50,
             "minimum": 1,
             "type": "integer"
@@ -785,11 +1110,11 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "properties": {
           "text": {
-            "description": "Comment body as plain text.",
+            "description": "Plain text.",
             "type": "string"
           },
           "videoId": {
-            "description": "Video id: the 11-character code after \"watch?v=\" or \"youtu.be/\", not the full URL.",
+            "description": "11 chars after \"v=\" or \"youtu.be/\".",
             "type": "string"
           }
         },
@@ -813,7 +1138,7 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "properties": {
           "rating": {
-            "description": "\"like\" or \"dislike\" to rate, \"none\" to remove an existing rating.",
+            "description": "\"none\" clears the rating.",
             "enum": [
               "like",
               "dislike",
@@ -822,7 +1147,7 @@
             "type": "string"
           },
           "videoId": {
-            "description": "Video id: the 11-character code after \"watch?v=\" or \"youtu.be/\", not the full URL.",
+            "description": "11 chars after \"v=\" or \"youtu.be/\".",
             "type": "string"
           }
         },
@@ -846,11 +1171,11 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "properties": {
           "parentCommentId": {
-            "description": "Id of the top-level comment thread being replied to, from youtube_get_comments.",
+            "description": "Top-level comment ID from youtube_get_comments.",
             "type": "string"
           },
           "text": {
-            "description": "Reply body as plain text.",
+            "description": "Plain text.",
             "type": "string"
           }
         },
@@ -867,18 +1192,18 @@
         "openWorldHint": true,
         "readOnlyHint": true
       },
-      "description": "Searches YouTube for videos, channels, or playlists matching a query.",
+      "description": "Searches YouTube videos, channels, and playlists.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "properties": {
           "maxResults": {
-            "description": "Maximum results to return. Defaults to 10.",
+            "description": "Default: 10.",
             "maximum": 50,
             "minimum": 1,
             "type": "integer"
           },
           "order": {
-            "description": "Result ordering. Defaults to relevance.",
+            "description": "Default: relevance.",
             "enum": [
               "relevance",
               "date",
@@ -893,7 +1218,7 @@
             "type": "string"
           },
           "type": {
-            "description": "Restrict results to one resource type. Omit to return a mix of all three.",
+            "description": "Omit to search all three.",
             "enum": [
               "video",
               "channel",
@@ -921,7 +1246,7 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "properties": {
           "channelId": {
-            "description": "Channel id, a 24-character string beginning \"UC\", e.g. \"UCBJycsmduvYEL83R_U4JriQ\". Not the @handle and not the display name.",
+            "description": "24-char ID starting with \"UC\".",
             "type": "string"
           }
         },

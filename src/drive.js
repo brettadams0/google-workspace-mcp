@@ -19,18 +19,18 @@ export function registerDriveTools(server, getClient) {
       title: 'Create Drive file',
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
       description:
-        'Creates a new file in Google Drive with the given text content. Scoped to drive.file: it can only manage files it created itself, and cannot read or edit pre-existing Drive files.',
+        'Creates a text file in Drive. Access is limited to files created by this app.',
       inputSchema: {
-        name: z.string().describe('File name including extension, e.g. "notes.md". Drive allows duplicate names in the same folder.'),
-        content: z.string().describe('File contents as plain text.'),
+        name: z.string().describe('Include the extension. Drive permits duplicates.'),
+        content: z.string().describe('Plain text.'),
         mimeType: z
           .string()
           .optional()
-          .describe('MIME type, e.g. "text/plain", "text/markdown", "text/csv". Use "application/vnd.google-apps.document" to create a Google Doc. Defaults to "text/plain".'),
+          .describe('Default: "text/plain". For a Google Doc, use "application/vnd.google-apps.document".'),
         parentFolderId: z
           .string()
           .optional()
-          .describe('Id of the destination folder — the string after "/folders/" in its URL. Omit to create in My Drive root.'),
+          .describe('ID after "/folders/". Defaults to My Drive root.'),
       },
     },
     async ({ name, content, mimeType, parentFolderId }) => {

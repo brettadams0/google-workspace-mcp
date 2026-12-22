@@ -64,36 +64,120 @@ export function registerCalendarTools(server, getClient) {
   // field is set, and supplying both is the usual cause of a confusing 400.
   const dateTimeShape = z
     .strictObject({
-      dateTime: z.string().optional().describe('RFC 3339 timestamp, e.g. "2026-08-01T14:30:00-04:00". Mutually exclusive with date.'),
+      dateTime: z.string().optional().describe('RFC 3339 timestamp.'),
       // The classic off-by-one: a one-day event on the 1st ends on the 2nd.
-      date: z.string().optional().describe('YYYY-MM-DD for all-day events. End date is exclusive. Mutually exclusive with dateTime.'),
-      timeZone: z.string().optional().describe('IANA time zone, e.g. "America/Toronto". Optional with a timestamp offset.'),
+      date: z.string().optional().describe('YYYY-MM-DD. All-day end date is exclusive.'),
+      timeZone: z.string().optional().describe('IANA zone if no timestamp offset.'),
     })
-    .describe('Set dateTime for a timed event, or date for an all-day one.');
+    .describe('Use dateTime or date.');
 
   const CALENDAR_ID = z
     .string()
     .optional()
-    .describe('Calendar id, e.g. "you@gmail.com". Defaults to "primary", the main calendar.');
+    .describe('Defaults to "primary".');
 
-  const EVENT_ID = z.string().describe('Event id as returned by calendar_list_events. Not the event title.');
+  const EVENT_ID = z.string().describe('ID from calendar_list_events.');
 
   const SEND_UPDATES = z
     .enum(['all', 'externalOnly', 'none'])
     .optional()
-    .describe('Who Google emails about the change. Defaults to "all".');
+    .describe('Email recipients. Default: "all".');
+
+  const recurrence = z.array(z.string()).max(MAX_RECURRENCE_LINES, `recurrence accepts at most ${MAX_RECURRENCE_LINES} lines.`);
+  const timeZone = z.string().refine((zone) => {
+    try {
+      new Intl.DateTimeFormat(undefined, { timeZone: zone });
+      return !/^[+-]/.test(zone);
+    } catch {
+      return false;
+    }
+  }, 'Expected an IANA timeZone.');
+  // Keep runtime ISO validation while omitting the generated regexes from tools/list.
+  const patchDateTime = z.strictObject({
+    date: z.iso.date().meta({ pattern: undefined }).optional(),
+    dateTime: z.iso.datetime({ offset: true, local: true }).meta({ pattern: undefined, format: undefined }).optional(),
+    timeZone: timeZone.optional(),
+  }).refine(({ date, dateTime, timeZone }) => {
+    if (date !== undefined) return dateTime === undefined;
+    if (dateTime === undefined) return timeZone !== undefined;
+    return timeZone !== undefined || /(?:Z|[+-]\d{2}:\d{2})$/.test(dateTime);
+  }, 'Use date or dateTime, and supply a timeZone for local times.')
+    .describe('Date or RFC 3339 time. Local time needs a zone.');
+
+  const attendee = z.strictObject({
+    email: emailAddress(),
+    additionalGuests: z.number().int().nonnegative().optional(),
+    comment: z.string().optional(),
+    displayName: z.string().optional(),
+    optional: z.boolean().optional(),
+    resource: z.boolean().optional(),
+    responseStatus: z.enum(['needsAction', 'declined', 'tentative', 'accepted']).optional(),
+  });
+  const properties = z.record(z.string(), z.string().nullable()).optional();
+  const autoDecline = {
+    autoDeclineMode: z.enum(['declineNone', 'declineAllConflictingInvitations', 'declineOnlyNewConflictingInvitations']).optional(),
+    declineMessage: z.string().optional(),
+  };
+  // Writable event body fields supported by this PATCH request. Attachments
+  // and conference changes require separate API request parameters.
+  const eventPatch = z.strictObject({
+    summary: z.string().nullable().optional(),
+    description: z.string().nullable().optional(),
+    location: z.string().nullable().optional(),
+    start: patchDateTime.optional(),
+    end: patchDateTime.optional(),
+    attendees: z.array(attendee).max(MAX_ATTENDEES, `attendees accepts at most ${MAX_ATTENDEES} addresses.`).optional(),
+    recurrence: recurrence.optional(),
+    visibility: z.enum(['default', 'public', 'private', 'confidential']).optional(),
+    status: z.enum(['confirmed', 'tentative', 'cancelled']).optional(),
+    transparency: z.enum(['opaque', 'transparent']).optional(),
+    colorId: z.string().nullable().optional(),
+    endTimeUnspecified: z.boolean().optional(),
+    attendeesOmitted: z.boolean().optional(),
+    anyoneCanAddSelf: z.boolean().optional(),
+    guestsCanInviteOthers: z.boolean().optional(),
+    guestsCanModify: z.boolean().optional(),
+    guestsCanSeeOtherGuests: z.boolean().optional(),
+    sequence: z.number().int().optional(),
+    extendedProperties: z.strictObject({ private: properties, shared: properties }).optional(),
+    reminders: z.strictObject({
+      useDefault: z.boolean().optional(),
+      overrides: z.array(z.strictObject({
+        method: z.enum(['email', 'popup']),
+        minutes: z.number().int().min(0).max(40_320),
+      })).max(5).optional(),
+    }).optional(),
+    source: z.strictObject({ title: z.string().optional(), url: z.url().optional() }).optional(),
+    focusTimeProperties: z.strictObject({
+      ...autoDecline,
+      chatStatus: z.enum(['available', 'doNotDisturb']).optional(),
+    }).optional(),
+    outOfOfficeProperties: z.strictObject(autoDecline).optional(),
+    workingLocationProperties: z.strictObject({
+      type: z.enum(['homeOffice', 'officeLocation', 'customLocation']),
+      homeOffice: z.strictObject({}).optional(),
+      customLocation: z.strictObject({ label: z.string().optional() }).optional(),
+      officeLocation: z.strictObject({
+        buildingId: z.string().optional(),
+        deskId: z.string().optional(),
+        floorId: z.string().optional(),
+        floorSectionId: z.string().optional(),
+        label: z.string().optional(),
+      }).optional(),
+    }).optional(),
+  }).describe('Only fields to change. Set sendUpdates separately.');
 
   server.registerTool(
     'calendar_list_events',
     {
       title: 'List calendar events',
       annotations: { readOnlyHint: true, openWorldHint: true },
-      description: 'Lists upcoming events on a Google Calendar.',
+      description: 'Lists upcoming Calendar events.',
       inputSchema: {
         calendarId: CALENDAR_ID,
-        timeMin: z.string().optional().describe('Only return events ending after this RFC 3339 timestamp, e.g. "2026-08-01T00:00:00Z". Defaults to now.'),
-        timeMax: z.string().optional().describe('Only return events starting before this RFC 3339 timestamp.'),
-        maxResults: z.number().int().min(1).max(100).optional().describe('Maximum events to return. Defaults to 20.'),
+        timeMin: z.string().optional().describe('Event end after RFC 3339 time. Default: now.'),
+        timeMax: z.string().optional().describe('Event start before RFC 3339 time.'),
+        maxResults: z.number().int().min(1).max(100).optional().describe('Default: 20.'),
       },
     },
     async (args) => json(await listEvents(await getClient(), args))
@@ -108,9 +192,9 @@ export function registerCalendarTools(server, getClient) {
         'Creates a calendar event immediately and emails an invitation to each attendee by default. No confirmation step.',
       inputSchema: z.strictObject({
         calendarId: CALENDAR_ID,
-        summary: z.string().describe('Event title, shown in the calendar grid.'),
-        description: z.string().optional().describe('Longer event notes, shown in the event detail view.'),
-        location: z.string().optional().describe('Free-text location, e.g. an address or a room name.'),
+        summary: z.string().describe('Event title.'),
+        description: z.string().optional().describe('Event notes.'),
+        location: z.string().optional().describe('Free-text location.'),
         start: dateTimeShape,
         end: dateTimeShape,
         // Capped like every array input: GHSA-mrhx-c7xc-m3w5 (see gmail.js).
@@ -119,11 +203,9 @@ export function registerCalendarTools(server, getClient) {
           .max(MAX_ATTENDEES, `attendees accepts at most ${MAX_ATTENDEES} addresses.`)
           .optional()
           .describe('Attendee email addresses. Invitations follow sendUpdates.'),
-        recurrence: z
-          .array(z.string())
-          .max(MAX_RECURRENCE_LINES, `recurrence accepts at most ${MAX_RECURRENCE_LINES} lines.`)
+        recurrence: recurrence
           .optional()
-          .describe('RFC 5545 RRULE lines, e.g. ["RRULE:FREQ=WEEKLY;INTERVAL=1"]'),
+          .describe('RFC 5545 recurrence lines.'),
         sendUpdates: SEND_UPDATES,
       }),
     },
@@ -138,13 +220,11 @@ export function registerCalendarTools(server, getClient) {
     {
       title: 'Update calendar event',
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-      description: 'Updates fields on an existing calendar event immediately and, by default, emails the change to its attendees.',
+      description: 'Updates an event immediately and emails attendees by default.',
       inputSchema: z.strictObject({
         calendarId: CALENDAR_ID,
         eventId: EVENT_ID,
-        updates: z
-          .record(z.string(), z.any())
-          .describe('Partial event object with only the fields to change, e.g. {"summary":"New title"} or {"start":{"dateTime":"..."}}. Unlisted fields are left as they are.'),
+        updates: eventPatch,
         sendUpdates: SEND_UPDATES,
       }),
     },
@@ -160,7 +240,7 @@ export function registerCalendarTools(server, getClient) {
       title: 'Delete calendar event',
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
       description:
-        'Permanently deletes a calendar event and, by default, emails a cancellation to its attendees. No confirmation step, not reversible.',
+        'Permanently deletes an event without confirmation. Emails attendees by default.',
       inputSchema: z.strictObject({ calendarId: CALENDAR_ID, eventId: EVENT_ID, sendUpdates: SEND_UPDATES }),
     },
     async (args) => {

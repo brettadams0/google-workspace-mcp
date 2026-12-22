@@ -216,12 +216,12 @@ export function registerGmailTools(server, getClient) {
     z.array(emailAddress()).max(MAX_RECIPIENTS, `${field} accepts at most ${MAX_RECIPIENTS} addresses.`);
 
   const emailSchema = z.strictObject({
-    to: recipients('to').min(1).describe('Recipient email addresses.'),
-    cc: recipients('cc').optional().describe('Carbon-copy recipients.'),
-    bcc: recipients('bcc').optional().describe('Blind carbon-copy recipients, hidden from the others.'),
+    to: recipients('to').min(1).describe('Recipients.'),
+    cc: recipients('cc').optional().describe('Copy recipients.'),
+    bcc: recipients('bcc').optional().describe('Hidden recipients.'),
     subject: z.string().describe('Subject line.'),
-    body: z.string().describe('Plain-text body. Also the fallback part when htmlBody is given.'),
-    htmlBody: z.string().optional().describe('HTML body, sent alongside body as multipart/alternative.'),
+    body: z.string().describe('Plain-text body and HTML fallback.'),
+    htmlBody: z.string().optional().describe('HTML alternative.'),
     attachments: z
       .array(attachmentShape)
       .max(MAX_ATTACHMENTS, `attachments accepts at most ${MAX_ATTACHMENTS} files.`)
@@ -235,7 +235,7 @@ export function registerGmailTools(server, getClient) {
       title: 'Send Gmail email',
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
       description:
-        'Sends an email immediately from the authorized Gmail account, optionally with file attachments. This is a real send with no draft/review step and cannot be undone.',
+        'Sends Gmail immediately without review. Cannot be undone.',
       inputSchema: emailSchema,
     },
     async (params) => {
@@ -249,7 +249,7 @@ export function registerGmailTools(server, getClient) {
     {
       title: 'Create Gmail draft',
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
-      description: 'Creates a draft email, optionally with file attachments, that a human must open and send manually from Gmail.',
+      description: 'Creates a draft for manual review and sending in Gmail.',
       inputSchema: emailSchema,
     },
     async (params) => {
@@ -263,9 +263,9 @@ export function registerGmailTools(server, getClient) {
     {
       title: 'List Gmail drafts',
       annotations: { readOnlyHint: true, openWorldHint: true },
-      description: 'Lists existing draft emails in the authorized Gmail account.',
+      description: 'Lists Gmail drafts.',
       inputSchema: {
-        maxResults: z.number().int().min(1).max(50).optional().describe('Maximum drafts to return. Defaults to 10.'),
+        maxResults: z.number().int().min(1).max(50).optional().describe('Default: 10.'),
       },
     },
     async ({ maxResults }) => json(await listDrafts(await getClient(), { maxResults }))

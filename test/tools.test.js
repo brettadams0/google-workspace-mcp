@@ -557,9 +557,31 @@ test('Calendar and Gmail write schemas reject invalid arguments before requestin
   assert.equal(eventSchema.end.additionalProperties, false);
   assert.equal(eventSchema.attendees.items.format, 'email');
   assert.equal(eventSchema.attendees.items.pattern, undefined);
+  const updateSchema = schemas.get('calendar_update_event').properties.updates;
+  assert.equal(updateSchema.additionalProperties, false);
+  assert.equal(updateSchema.properties.start.additionalProperties, false);
+  assert.equal(updateSchema.properties.attendees.items.additionalProperties, false);
+  assert.equal(updateSchema.properties.attendees.items.properties.email.format, 'email');
+  assert.equal(updateSchema.properties.attendees.maxItems, MAX_ATTENDEES);
+  assert.equal(updateSchema.properties.recurrence.maxItems, MAX_RECURRENCE_LINES);
 
+  const attendee = { email: 'person@example.com', optional: true };
+  const invalidUpdates = [
+    [{ sendUpdates: 'none' }, /sendUpdates/],
+    [{ sendUpdate: 'none' }, /sendUpdate/],
+    [{ attendees: addresses(MAX_ATTENDEES + 1).map((email) => ({ email })) }, /at most 100 addresses/],
+    [{ attendees: ['person@example.com'] }, /attendees/],
+    [{ attendees: [{ email: 'invalid' }] }, /email/i],
+    [{ attendees: [{ ...attendee, responceStatus: 'accepted' }] }, /responceStatus/],
+    [{ start: { dat: '2026-12-22' } }, /dat/],
+    [{ end: { date: '2026-02-30' } }, /date/],
+    [{ start: { dateTime: '2026-12-22T12:30:00' } }, /timeZone/],
+    [{ start: { dateTime: '2026-12-22T12:30:00', timeZone: 'America/Tornto' } }, /timeZone/],
+    [{ recurrence: Array(MAX_RECURRENCE_LINES + 1).fill('RRULE:FREQ=WEEKLY') }, /at most 10 lines/],
+  ];
   const invalid = [
     ...calendarCases.map(([name, args]) => [name, { ...args, sendUpdate: 'none' }, /sendUpdate/]),
+    ...invalidUpdates.map(([updates, message]) => ['calendar_update_event', { eventId: update.eventId, updates }, message]),
     ['calendar_create_event', { ...event, start: { dat: '2026-12-22' } }, /dat/],
     ['calendar_create_event', { ...event, attendees: ['invalid'] }, /email/i],
     ['calendar_create_event', { ...event, attendees: addresses(MAX_ATTENDEES + 1) }, /at most 100 addresses/],
@@ -591,6 +613,23 @@ test('Calendar and Gmail write schemas reject invalid arguments before requestin
   }
   assert.match(decode(auth.requests[3].data.raw), /^Bcc: hidden@example\.com$/m);
   assert.match(decode(auth.requests[4].data.message.raw), /^Bcc: hidden@example\.com$/m);
+
+  const details = {
+    location: null,
+    start: { dateTime: '2026-12-22T12:30:00', timeZone: 'America/Toronto' },
+    end: { dateTime: '2026-12-22T13:30:00-05:00' },
+    attendees: addresses(MAX_ATTENDEES).map((email) => ({ ...attendee, email })),
+    recurrence: ['RRULE:FREQ=WEEKLY'],
+    transparency: 'transparent',
+    extendedProperties: { private: { project: 'lunch' } },
+    reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 15 }] },
+  };
+  const patch = await client.callTool({
+    name: 'calendar_update_event',
+    arguments: { eventId: update.eventId, updates: details, sendUpdates: 'none' },
+  });
+  assert.ok(!patch.isError, patch.content[0].text);
+  assert.deepEqual(auth.requests[5].data, details);
 });
 
 for (const tool of ['gmail_send_email', 'gmail_create_draft']) {
