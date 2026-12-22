@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { gmail as gmailApi } from '@googleapis/gmail';
 import { z } from 'zod';
-import { apiOptions, json, text } from './shared.js';
+import { apiOptions, emailAddress, json, text } from './shared.js';
 
 const PRINTABLE_ASCII = /^[\x20-\x7e]*$/;
 // type/subtype with optional `; key=value` parameters, values a token or a
@@ -209,10 +209,11 @@ export function registerGmailTools(server, getClient) {
 
   // Every array a tool accepts has a length cap. On Zod 3, an array with no cap
   // records one issue per failing element with no limit, so one oversized
-  // argument can run the server out of memory (GHSA-mrhx-c7xc-m3w5; the fix is
-  // Zod 4 only). The caps are far above anything a real send needs.
+  // argument can run the server out of memory (GHSA-mrhx-c7xc-m3w5, fixed in
+  // Zod 4.6.6, which this server now uses). The caps stay as a second guard and
+  // are far above anything a real send needs.
   const recipients = (field) =>
-    z.array(z.string().email()).max(MAX_RECIPIENTS, `${field} accepts at most ${MAX_RECIPIENTS} addresses.`);
+    z.array(emailAddress()).max(MAX_RECIPIENTS, `${field} accepts at most ${MAX_RECIPIENTS} addresses.`);
 
   const emailShape = {
     to: recipients('to').min(1).describe('Recipient email addresses.'),

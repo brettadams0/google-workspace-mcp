@@ -20,7 +20,6 @@
       "description": "Creates a real event on the calendar immediately and, by default, emails an invitation to every attendee listed. No confirmation step.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
         "properties": {
           "attendees": {
             "description": "Attendee email addresses. Adding someone sends them a real invitation immediately.",
@@ -40,7 +39,22 @@
             "type": "string"
           },
           "end": {
-            "$ref": "#/properties/start"
+            "description": "Set dateTime for a timed event, or date for an all-day one.",
+            "properties": {
+              "date": {
+                "description": "YYYY-MM-DD for an all-day event; an all-day end date is exclusive. Use this or dateTime, never both.",
+                "type": "string"
+              },
+              "dateTime": {
+                "description": "RFC 3339 timestamp for a timed event, e.g. \"2026-08-01T14:30:00-04:00\". Use this or date, never both.",
+                "type": "string"
+              },
+              "timeZone": {
+                "description": "IANA time zone name, e.g. \"America/Toronto\". Optional when dateTime carries an offset.",
+                "type": "string"
+              }
+            },
+            "type": "object"
           },
           "location": {
             "description": "Free-text location, e.g. an address or a room name.",
@@ -64,7 +78,6 @@
             "type": "string"
           },
           "start": {
-            "additionalProperties": false,
             "description": "Set dateTime for a timed event, or date for an all-day one.",
             "properties": {
               "date": {
@@ -106,7 +119,6 @@
       "description": "Permanently deletes a calendar event and, by default, emails a cancellation to its attendees. No confirmation step, not reversible.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
         "properties": {
           "calendarId": {
             "description": "Calendar id, e.g. \"you@gmail.com\". Defaults to \"primary\", the main calendar.",
@@ -141,7 +153,6 @@
       "description": "Lists upcoming events on a Google Calendar.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
         "properties": {
           "calendarId": {
             "description": "Calendar id, e.g. \"you@gmail.com\". Defaults to \"primary\", the main calendar.",
@@ -176,7 +187,6 @@
       "description": "Updates fields on an existing calendar event immediately and, by default, emails the change to its attendees.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
         "properties": {
           "calendarId": {
             "description": "Calendar id, e.g. \"you@gmail.com\". Defaults to \"primary\", the main calendar.",
@@ -198,6 +208,9 @@
           "updates": {
             "additionalProperties": {},
             "description": "Partial event object with only the fields to change, e.g. {\"summary\":\"New title\"} or {\"start\":{\"dateTime\":\"...\"}}. Unlisted fields are left as they are.",
+            "propertyNames": {
+              "type": "string"
+            },
             "type": "object"
           }
         },
@@ -219,7 +232,6 @@
       "description": "Creates a new file in Google Drive with the given text content. Scoped to drive.file: it can only manage files it created itself, and cannot read or edit pre-existing Drive files.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
         "properties": {
           "content": {
             "description": "File contents as plain text.",
@@ -256,12 +268,10 @@
       "description": "Creates a draft email, optionally with file attachments, that a human must open and send manually from Gmail.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
         "properties": {
           "attachments": {
             "description": "Files to attach.",
             "items": {
-              "additionalProperties": false,
               "properties": {
                 "content": {
                   "description": "Base64-encoded file content",
@@ -343,7 +353,6 @@
       "description": "Lists existing draft emails in the authorized Gmail account.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
         "properties": {
           "maxResults": {
             "description": "Maximum drafts to return. Defaults to 10.",
@@ -366,12 +375,10 @@
       "description": "Sends an email immediately from the authorized Gmail account, optionally with file attachments. This is a real send with no draft/review step and cannot be undone.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
         "properties": {
           "attachments": {
             "description": "Files to attach.",
             "items": {
-              "additionalProperties": false,
               "properties": {
                 "content": {
                   "description": "Base64-encoded file content",
@@ -453,7 +460,6 @@
       "description": "Reads cell values from a range in a Google Sheet (e.g. range \"Sheet1!A1:C10\").",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
         "properties": {
           "range": {
             "description": "A1 notation range, e.g. \"Sheet1!A1:C10\", or a bare sheet name like \"Sheet1\" for all data. Quote sheet names containing spaces: \"'My Sheet'!A1:B2\".",
@@ -482,7 +488,6 @@
       "description": "Writes cell values into a range in a Google Sheet immediately, overwriting existing content in that range. No confirmation step.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
         "properties": {
           "range": {
             "description": "A1 notation range to write into, e.g. \"Sheet1!A1\". The written block extends right and down from the start cell, overwriting whatever is there.",
@@ -536,7 +541,6 @@
       "description": "Inserts a video into a playlist immediately.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
         "properties": {
           "playlistId": {
             "description": "Playlist id — the value after \"list=\" in a playlist URL, usually beginning \"PL\", \"UU\", or \"LL\".",
@@ -544,6 +548,7 @@
           },
           "position": {
             "description": "Zero-based insert position. Omit to append to the end.",
+            "maximum": 9007199254740991,
             "minimum": 0,
             "type": "integer"
           },
@@ -570,7 +575,6 @@
       "description": "Creates a real playlist on the authorized channel immediately.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
         "properties": {
           "description": {
             "description": "Playlist description, max 5000 characters.",
@@ -605,7 +609,6 @@
       "description": "Gets info for a channel by id, by @handle, or \"mine\" for the authorized account's own channel.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
         "properties": {
           "channelId": {
             "description": "Channel id beginning \"UC\". Provide exactly one of channelId, handle, or mine.",
@@ -632,7 +635,6 @@
       "description": "Lists top-level comment threads on a video.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
         "properties": {
           "maxResults": {
             "description": "Maximum results to return. Defaults to 20.",
@@ -668,7 +670,6 @@
       "description": "Gets snippet, statistics (views/likes/comments), and content details for one or more video IDs.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
         "properties": {
           "videoIds": {
             "description": "Video ids to look up in one call.",
@@ -696,7 +697,6 @@
       "description": "Lists the videos contained in a playlist, in order.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
         "properties": {
           "maxResults": {
             "description": "Maximum results to return. Defaults to 50.",
@@ -724,7 +724,6 @@
       "description": "Lists playlists for \"mine\" or a given channel id.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
         "properties": {
           "channelId": {
             "description": "List playlists belonging to this channel. Omit and set mine=true for your own.",
@@ -753,7 +752,6 @@
       "description": "Lists channels the authorized account is subscribed to.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
         "properties": {
           "maxResults": {
             "description": "Maximum results to return. Defaults to 50.",
@@ -776,7 +774,6 @@
       "description": "Posts a real top-level comment on a video immediately.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
         "properties": {
           "text": {
             "description": "Comment body as plain text.",
@@ -805,7 +802,6 @@
       "description": "Sets the authorized account's rating on a video immediately.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
         "properties": {
           "rating": {
             "description": "\"like\" or \"dislike\" to rate, \"none\" to remove an existing rating.",
@@ -839,7 +835,6 @@
       "description": "Posts a real reply to an existing comment thread immediately.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
         "properties": {
           "parentCommentId": {
             "description": "Id of the top-level comment thread being replied to, from youtube_get_comments.",
@@ -866,7 +861,6 @@
       "description": "Searches YouTube for videos, channels, or playlists matching a query.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
         "properties": {
           "maxResults": {
             "description": "Maximum results to return. Defaults to 10.",
@@ -916,7 +910,6 @@
       "description": "Subscribes the authorized account to a channel immediately.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
         "properties": {
           "channelId": {
             "description": "Channel id, a 24-character string beginning \"UC\", e.g. \"UCBJycsmduvYEL83R_U4JriQ\". Not the @handle and not the display name.",

@@ -1,6 +1,6 @@
 import { calendar as calendarApi } from '@googleapis/calendar';
 import { z } from 'zod';
-import { apiOptions, json, text } from './shared.js';
+import { apiOptions, emailAddress, json, text } from './shared.js';
 
 const api = (auth) => calendarApi({ version: 'v3', ...apiOptions(auth) });
 
@@ -115,7 +115,7 @@ export function registerCalendarTools(server, getClient) {
         end: dateTimeShape,
         // Capped like every array input: GHSA-mrhx-c7xc-m3w5 (see gmail.js).
         attendees: z
-          .array(z.string().email())
+          .array(emailAddress())
           .max(MAX_ATTENDEES, `attendees accepts at most ${MAX_ATTENDEES} addresses.`)
           .optional()
           .describe('Attendee email addresses. Adding someone sends them a real invitation immediately.'),
