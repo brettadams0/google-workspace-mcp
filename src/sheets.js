@@ -34,19 +34,19 @@ export const MAX_CELLS_PER_ROW = 1_000;
 export function registerSheetsTools(server, getClient) {
   const SPREADSHEET_ID = z
     .string()
-    .describe('Spreadsheet id — the long string between "/d/" and "/edit" in the sheet URL. Not the sheet name.');
+    .describe('ID between "/d/" and "/edit" in the URL.');
 
   server.registerTool(
     'sheets_read_range',
     {
       title: 'Read Sheets range',
       annotations: { readOnlyHint: true, openWorldHint: true },
-      description: 'Reads cell values from a range in a Google Sheet (e.g. range "Sheet1!A1:C10").',
+      description: 'Reads cells from a Sheets range.',
       inputSchema: {
         spreadsheetId: SPREADSHEET_ID,
         range: z
           .string()
-          .describe('A1 notation range, e.g. "Sheet1!A1:C10", or a bare sheet name like "Sheet1" for all data. Quote sheet names containing spaces: "\'My Sheet\'!A1:B2".'),
+          .describe('A1 range, e.g. "\'My Sheet\'!A1:B2", or sheet name for all data.'),
       },
     },
     async ({ spreadsheetId, range }) => json(await readRange(await getClient(), { spreadsheetId, range }))
@@ -58,12 +58,12 @@ export function registerSheetsTools(server, getClient) {
       title: 'Write Sheets range',
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
       description:
-        'Writes cell values into a range in a Google Sheet immediately, overwriting existing content in that range. No confirmation step.',
+        'Writes to a Sheets range immediately, overwriting cells without confirmation.',
       inputSchema: {
         spreadsheetId: SPREADSHEET_ID,
         range: z
           .string()
-          .describe('A1 notation range to write into, e.g. "Sheet1!A1". The written block extends right and down from the start cell, overwriting whatever is there.'),
+          .describe('A1 range or start cell, e.g. "Sheet1!A1".'),
         values: z
           // Both levels are capped: an uncapped array is the memory-exhaustion path
           // in GHSA-mrhx-c7xc-m3w5 (see gmail.js).
@@ -73,11 +73,11 @@ export function registerSheetsTools(server, getClient) {
               .max(MAX_CELLS_PER_ROW, `Each row accepts at most ${MAX_CELLS_PER_ROW} cells.`)
           )
           .max(MAX_ROWS, `values accepts at most ${MAX_ROWS} rows.`)
-          .describe('Rows of cell values, outer array = rows, inner = columns. e.g. [["Name","Score"],["Ada",91]].'),
+          .describe('One array per row, e.g. [["Name","Score"],["Ada",91]].'),
         valueInputOption: z
           .enum(['RAW', 'USER_ENTERED'])
           .optional()
-          .describe('"USER_ENTERED" parses values as if typed, so "=…" becomes a live formula: never use it for text from web pages or messages. Defaults to "RAW".'),
+          .describe('Default: "RAW". "USER_ENTERED" runs formulas. Never use it for web or message text.'),
       },
     },
     async (args) => {

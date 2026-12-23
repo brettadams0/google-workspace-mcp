@@ -5,13 +5,13 @@ import { apiOptions, json } from './shared.js';
 // YouTube ids are all opaque strings of similar shape, so the useful thing to
 // say is where each one comes from and how to tell them apart — a channel id
 // passed where a playlist id belongs fails with an unhelpful 404.
-const VIDEO_ID = z.string().describe('Video id: the 11-character code after "watch?v=" or "youtu.be/", not the full URL.');
-const CHANNEL_ID = z.string().describe('Channel id, a 24-character string beginning "UC", e.g. "UCBJycsmduvYEL83R_U4JriQ". Not the @handle and not the display name.');
-const PLAYLIST_ID = z.string().describe('Playlist id — the value after "list=" in a playlist URL, usually beginning "PL", "UU", or "LL".');
+const VIDEO_ID = z.string().describe('11 chars after "v=" or "youtu.be/".');
+const CHANNEL_ID = z.string().describe('24-char ID starting with "UC".');
+const PLAYLIST_ID = z.string().describe('Value after "list=" in the URL.');
 // Named `limitField` rather than `maxResults` so it doesn't shadow the handler
 // parameter of the same name further down.
 const limitField = (max, dflt) =>
-  z.number().int().min(1).max(max).optional().describe(`Maximum results to return. Defaults to ${dflt}.`);
+  z.number().int().min(1).max(max).optional().describe(`Default: ${dflt}.`);
 
 export function registerYoutubeTools(server, getClient) {
   const yt = (auth) => youtube({ version: 'v3', ...apiOptions(auth) });
@@ -21,12 +21,12 @@ export function registerYoutubeTools(server, getClient) {
     {
       title: 'Search YouTube',
       annotations: { readOnlyHint: true, openWorldHint: true },
-      description: 'Searches YouTube for videos, channels, or playlists matching a query.',
+      description: 'Searches YouTube videos, channels, and playlists.',
       inputSchema: {
         query: z.string().describe('Search terms.'),
-        type: z.enum(['video', 'channel', 'playlist']).optional().describe('Restrict results to one resource type. Omit to return a mix of all three.'),
+        type: z.enum(['video', 'channel', 'playlist']).optional().describe('Omit to search all three.'),
         maxResults: limitField(50, 10),
-        order: z.enum(['relevance', 'date', 'rating', 'title', 'viewCount']).optional().describe('Result ordering. Defaults to relevance.'),
+        order: z.enum(['relevance', 'date', 'rating', 'title', 'viewCount']).optional().describe('Default: relevance.'),
       },
     },
     async ({ query, type, maxResults, order }) => {
@@ -47,8 +47,8 @@ export function registerYoutubeTools(server, getClient) {
     {
       title: 'Get video details',
       annotations: { readOnlyHint: true, openWorldHint: true },
-      description: 'Gets snippet, statistics (views/likes/comments), and content details for one or more video IDs.',
-      inputSchema: { videoIds: z.array(VIDEO_ID).min(1).max(50).describe('Video ids to look up in one call.') },
+      description: 'Gets video snippets, statistics, and content details.',
+      inputSchema: { videoIds: z.array(VIDEO_ID).min(1).max(50).describe('IDs to fetch.') },
     },
     async ({ videoIds }) => {
       const client = await yt(await getClient());
@@ -62,11 +62,11 @@ export function registerYoutubeTools(server, getClient) {
     {
       title: 'Get channel details',
       annotations: { readOnlyHint: true, openWorldHint: true },
-      description: 'Gets info for a channel by id, by @handle, or "mine" for the authorized account\'s own channel.',
+      description: 'Gets channel details. Provide exactly one of channelId, handle, or mine: true.',
       inputSchema: {
-        channelId: CHANNEL_ID.optional().describe('Channel id beginning "UC". Provide exactly one of channelId, handle, or mine.'),
-        handle: z.string().optional().describe('Channel @handle including the leading @, e.g. "@mkbhd".'),
-        mine: z.boolean().optional().describe("Set true to return the authorized account's own channel."),
+        channelId: CHANNEL_ID.optional(),
+        handle: z.string().optional().describe('Include the leading @.'),
+        mine: z.boolean().optional().describe('Use your own channel.'),
       },
     },
     async ({ channelId, handle, mine }) => {
@@ -91,10 +91,10 @@ export function registerYoutubeTools(server, getClient) {
     {
       title: 'List playlists',
       annotations: { readOnlyHint: true, openWorldHint: true },
-      description: 'Lists playlists for "mine" or a given channel id.',
+      description: 'Lists playlists by channelId or mine: true for your own.',
       inputSchema: {
-        channelId: CHANNEL_ID.optional().describe('List playlists belonging to this channel. Omit and set mine=true for your own.'),
-        mine: z.boolean().optional().describe("Set true to list the authorized account's own playlists."),
+        channelId: CHANNEL_ID.optional(),
+        mine: z.boolean().optional().describe('Use your own channel.'),
         maxResults: limitField(50, 25),
       },
     },
@@ -132,9 +132,9 @@ export function registerYoutubeTools(server, getClient) {
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
       description: 'Creates a real playlist on the authorized channel immediately.',
       inputSchema: {
-        title: z.string().describe('Playlist title, max 150 characters.'),
-        description: z.string().optional().describe('Playlist description, max 5000 characters.'),
-        privacyStatus: z.enum(['private', 'public', 'unlisted']).optional().describe('Visibility. Defaults to "private".'),
+        title: z.string().describe('Max 150 characters.'),
+        description: z.string().optional().describe('Max 5000 characters.'),
+        privacyStatus: z.enum(['private', 'public', 'unlisted']).optional().describe('Default: "private".'),
       },
     },
     async ({ title, description, privacyStatus }) => {
@@ -156,7 +156,7 @@ export function registerYoutubeTools(server, getClient) {
       inputSchema: {
         playlistId: PLAYLIST_ID,
         videoId: VIDEO_ID,
-        position: z.number().int().min(0).optional().describe('Zero-based insert position. Omit to append to the end.'),
+        position: z.number().int().min(0).optional().describe('Zero-based. Omit to append.'),
       },
     },
     async ({ playlistId, videoId, position }) => {
@@ -208,7 +208,7 @@ export function registerYoutubeTools(server, getClient) {
       inputSchema: {
         videoId: VIDEO_ID,
         maxResults: limitField(100, 20),
-        order: z.enum(['time', 'relevance']).optional().describe('Comment ordering. Defaults to YouTube\'s own relevance ranking.'),
+        order: z.enum(['time', 'relevance']).optional().describe('Default: relevance.'),
       },
     },
     async ({ videoId, maxResults, order }) => {
@@ -224,7 +224,7 @@ export function registerYoutubeTools(server, getClient) {
       title: 'Post a comment on a video',
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
       description: 'Posts a real top-level comment on a video immediately.',
-      inputSchema: { videoId: VIDEO_ID, text: z.string().describe('Comment body as plain text.') },
+      inputSchema: { videoId: VIDEO_ID, text: z.string().describe('Plain text.') },
     },
     async ({ videoId, text }) => {
       const client = await yt(await getClient());
@@ -243,8 +243,8 @@ export function registerYoutubeTools(server, getClient) {
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
       description: 'Posts a real reply to an existing comment thread immediately.',
       inputSchema: {
-        parentCommentId: z.string().describe('Id of the top-level comment thread being replied to, from youtube_get_comments.'),
-        text: z.string().describe('Reply body as plain text.'),
+        parentCommentId: z.string().describe('Top-level comment ID from youtube_get_comments.'),
+        text: z.string().describe('Plain text.'),
       },
     },
     async ({ parentCommentId, text }) => {
@@ -260,7 +260,7 @@ export function registerYoutubeTools(server, getClient) {
       title: 'Like / dislike a video',
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
       description: "Sets the authorized account's rating on a video immediately.",
-      inputSchema: { videoId: VIDEO_ID, rating: z.enum(['like', 'dislike', 'none']).describe('"like" or "dislike" to rate, "none" to remove an existing rating.') },
+      inputSchema: { videoId: VIDEO_ID, rating: z.enum(['like', 'dislike', 'none']).describe('"none" clears the rating.') },
     },
     async ({ videoId, rating }) => {
       const client = await yt(await getClient());

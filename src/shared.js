@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { z } from 'zod';
 
 /**
  * The installed package version. The server reports it in `initialize`, so it
@@ -12,6 +13,14 @@ export const VERSION = JSON.parse(readFileSync(new URL('../package.json', import
  * learns nothing about why.
  */
 export const REQUEST_TIMEOUT_MS = 30_000;
+
+/**
+ * An email address input. Zod 4 copies its whole email regex into the JSON
+ * Schema as `pattern`, beside `format: "email"` which already says the same
+ * thing. The copy on every address field pushed the tool definitions past the
+ * mcp-surface size budget, so it is dropped here; validation is unchanged.
+ */
+export const emailAddress = () => z.string().email().meta({ pattern: undefined });
 
 /** Options shared by every Google API client this server constructs. */
 export const apiOptions = (auth) => ({ auth, timeout: REQUEST_TIMEOUT_MS });

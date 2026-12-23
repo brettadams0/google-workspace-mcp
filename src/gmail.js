@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { gmail as gmailApi } from '@googleapis/gmail';
 import { z } from 'zod';
-import { apiOptions, json, text } from './shared.js';
+import { apiOptions, emailAddress, json, text } from './shared.js';
 
 const PRINTABLE_ASCII = /^[\x20-\x7e]*$/;
 // type/subtype with optional `; key=value` parameters, values a token or a
@@ -201,7 +201,7 @@ export const MAX_RECIPIENTS = 100;
 export const MAX_ATTACHMENTS = 10;
 
 export function registerGmailTools(server, getClient) {
-  const attachmentShape = z.object({
+  const attachmentShape = z.strictObject({
     filename: z.string().describe('Attachment file name including extension, e.g. "report.pdf".'),
     mimeType: z.string().optional().describe('MIME type, e.g. "application/pdf". Defaults to application/octet-stream.'),
     content: z.string().describe('Base64-encoded file content'),
@@ -209,24 +209,25 @@ export function registerGmailTools(server, getClient) {
 
   // Every array a tool accepts has a length cap. On Zod 3, an array with no cap
   // records one issue per failing element with no limit, so one oversized
-  // argument can run the server out of memory (GHSA-mrhx-c7xc-m3w5; the fix is
-  // Zod 4 only). The caps are far above anything a real send needs.
+  // argument can run the server out of memory (GHSA-mrhx-c7xc-m3w5, fixed in
+  // Zod 4.6.6, which this server now uses). The caps stay as a second guard and
+  // are far above anything a real send needs.
   const recipients = (field) =>
-    z.array(z.string().email()).max(MAX_RECIPIENTS, `${field} accepts at most ${MAX_RECIPIENTS} addresses.`);
+    z.array(emailAddress()).max(MAX_RECIPIENTS, `${field} accepts at most ${MAX_RECIPIENTS} addresses.`);
 
-  const emailShape = {
-    to: recipients('to').min(1).describe('Recipient email addresses.'),
-    cc: recipients('cc').optional().describe('Carbon-copy recipients.'),
-    bcc: recipients('bcc').optional().describe('Blind carbon-copy recipients, hidden from the others.'),
+  const emailSchema = z.strictObject({
+    to: recipients('to').min(1).describe('Recipients.'),
+    cc: recipients('cc').optional().describe('Copy recipients.'),
+    bcc: recipients('bcc').optional().describe('Hidden recipients.'),
     subject: z.string().describe('Subject line.'),
-    body: z.string().describe('Plain-text body. Also the fallback part when htmlBody is given.'),
-    htmlBody: z.string().optional().describe('HTML body, sent alongside body as multipart/alternative.'),
+    body: z.string().describe('Plain-text body and HTML fallback.'),
+    htmlBody: z.string().optional().describe('HTML alternative.'),
     attachments: z
       .array(attachmentShape)
       .max(MAX_ATTACHMENTS, `attachments accepts at most ${MAX_ATTACHMENTS} files.`)
       .optional()
       .describe('Files to attach.'),
-  };
+  });
 
   server.registerTool(
     'gmail_send_email',
@@ -234,8 +235,8 @@ export function registerGmailTools(server, getClient) {
       title: 'Send Gmail email',
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
       description:
-        'Sends an email immediately from the authorized Gmail account, optionally with file attachments. This is a real send with no draft/review step and cannot be undone.',
-      inputSchema: emailShape,
+        'Sends Gmail immediately without review. Cannot be undone.',
+      inputSchema: emailSchema,
     },
     async (params) => {
       const data = await sendEmail(await getClient(), params);
@@ -248,8 +249,8 @@ export function registerGmailTools(server, getClient) {
     {
       title: 'Create Gmail draft',
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
-      description: 'Creates a draft email, optionally with file attachments, that a human must open and send manually from Gmail.',
-      inputSchema: emailShape,
+      description: 'Creates a draft for manual review and sending in Gmail.',
+      inputSchema: emailSchema,
     },
     async (params) => {
       const data = await createDraft(await getClient(), params);
@@ -262,9 +263,9 @@ export function registerGmailTools(server, getClient) {
     {
       title: 'List Gmail drafts',
       annotations: { readOnlyHint: true, openWorldHint: true },
-      description: 'Lists existing draft emails in the authorized Gmail account.',
+      description: 'Lists Gmail drafts.',
       inputSchema: {
-        maxResults: z.number().int().min(1).max(50).optional().describe('Maximum drafts to return. Defaults to 10.'),
+        maxResults: z.number().int().min(1).max(50).optional().describe('Default: 10.'),
       },
     },
     async ({ maxResults }) => json(await listDrafts(await getClient(), { maxResults }))
