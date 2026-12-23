@@ -12,7 +12,10 @@ recorded in [`mcp-surface.json`](mcp-surface.json).
 - **Breaking:** `calendar_update_event` no longer accepts `status: "cancelled"`.
   Cancelling an event is a deletion, so it goes through
   `calendar_delete_event`, which is marked destructive.
-- `calendar_update_event` says that `attendees` replaces the full guest list.
+- `calendar_update_event` says that `attendees` replaces the full guest list,
+  so it is now annotated `destructiveHint: true`. It was `false`, which tells a
+  client the tool only adds to an event; clients that auto-approve
+  non-destructive tools would have let `attendees: []` remove every guest.
 - `calendar_update_event` refuses an empty `updates`, a `source.url` that is not
   http or https, and `extendedProperties` past Google's documented limits.
 - `calendar_create_event` validates `start` and `end` before calling Google: one
