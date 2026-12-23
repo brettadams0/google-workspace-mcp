@@ -5,6 +5,20 @@ Notable changes to this server. The format follows
 server's, as reported to clients in `initialize`; the tool surface itself is
 recorded in [`mcp-surface.json`](mcp-surface.json).
 
+## [Unreleased]
+
+### Changed
+
+- **Breaking:** `calendar_update_event` no longer accepts `status: "cancelled"`.
+  Cancelling an event is a deletion, so it goes through
+  `calendar_delete_event`, which is marked destructive.
+- `calendar_update_event` says that `attendees` replaces the full guest list.
+- `calendar_update_event` refuses an empty `updates`, a `source.url` that is not
+  http or https, and `extendedProperties` past Google's documented limits.
+- `calendar_create_event` validates `start` and `end` before calling Google: one
+  of `date` or `dateTime`, a real date, and a time zone for local times. Both
+  tools refuse a `dateTime` without seconds.
+
 ## [2.0.0] — 2026-10-16
 
 ### Security

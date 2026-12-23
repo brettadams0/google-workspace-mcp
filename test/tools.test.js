@@ -9,7 +9,17 @@ import { z } from 'zod';
 
 import { MAX_ATTACHMENTS, MAX_RECIPIENTS, buildRawMessage, encodeHeaderValue, registerGmailTools } from '../src/gmail.js';
 import { registerDriveTools } from '../src/drive.js';
-import { MAX_ATTENDEES, MAX_RECURRENCE_LINES, createEvent, deleteEvent, registerCalendarTools, updateEvent } from '../src/calendar.js';
+import {
+  MAX_ATTENDEES,
+  MAX_PROPERTIES,
+  MAX_PROPERTY_KEY,
+  MAX_PROPERTY_VALUE,
+  MAX_RECURRENCE_LINES,
+  createEvent,
+  deleteEvent,
+  registerCalendarTools,
+  updateEvent,
+} from '../src/calendar.js';
 import { MAX_CELLS_PER_ROW, MAX_ROWS, registerSheetsTools, writeRange } from '../src/sheets.js';
 import { registerYoutubeTools } from '../src/youtube.js';
 import { REQUEST_TIMEOUT_MS, VERSION } from '../src/shared.js';
@@ -509,9 +519,9 @@ test('the server reports the version in package.json', async () => {
   assert.equal(VERSION, pkg.version);
 });
 
-// GHSA-mrhx-c7xc-m3w5: on Zod 3, an array schema with no length cap records one
-// issue per failing element without limit, so one oversized argument can run
-// the server out of memory. Every array input is capped; these pin each cap,
+// GHSA-mrhx-c7xc-m3w5: before Zod 4.6.6, an array schema with no length cap
+// recorded one issue per failing element without limit, so one oversized
+// argument could run the server out of memory. Every array input stays capped; these pin each cap,
 // one past the limit, and that the limit itself is still accepted.
 
 /** Validation messages for one field of a tool's input, as the SDK would see them. */
@@ -523,6 +533,8 @@ function fieldErrors(toolName, args, field) {
   return result.error.issues.filter((issue) => issue.path[0] === field).map((issue) => issue.message);
 }
 
+const properties = (n, length = 1) =>
+  Object.fromEntries(Array.from({ length: n }, (_, i) => [`p${i}`, 'v'.repeat(length)]));
 const addresses = (n) => Array.from({ length: n }, (_, i) => `person${i}@example.com`);
 
 test('Calendar and Gmail write schemas reject invalid arguments before requesting Google', async (t) => {
@@ -564,6 +576,11 @@ test('Calendar and Gmail write schemas reject invalid arguments before requestin
   assert.equal(updateSchema.properties.attendees.items.properties.email.format, 'email');
   assert.equal(updateSchema.properties.attendees.maxItems, MAX_ATTENDEES);
   assert.equal(updateSchema.properties.recurrence.maxItems, MAX_RECURRENCE_LINES);
+  assert.match(updateSchema.properties.attendees.description, /replaces the full guest list/i);
+  assert.deepEqual(updateSchema.properties.status.enum, ['confirmed', 'tentative']);
+  const { reminders } = updateSchema.properties;
+  assert.equal(reminders.additionalProperties, false);
+  assert.equal(reminders.properties.overrides.items.additionalProperties, false);
 
   const attendee = { email: 'person@example.com', optional: true };
   const invalidUpdates = [
@@ -578,10 +595,36 @@ test('Calendar and Gmail write schemas reject invalid arguments before requestin
     [{ start: { dateTime: '2026-12-22T12:30:00' } }, /timeZone/],
     [{ start: { dateTime: '2026-12-22T12:30:00', timeZone: 'America/Tornto' } }, /timeZone/],
     [{ recurrence: Array(MAX_RECURRENCE_LINES + 1).fill('RRULE:FREQ=WEEKLY') }, /at most 10 lines/],
+    [{}, /at least one field/],
+    [{ status: 'cancelled' }, /calendar_delete_event/],
+    [{ start: { dateTime: '2026-12-22T12:30', timeZone: 'America/Toronto' } }, /seconds/],
+    [{ start: { date: '2026-12-22', dateTime: '2026-12-22T12:30:00Z' } }, /never both/],
+    [{ source: { title: 'Notes', url: 'ftp://example.com/notes' } }, /http or https/],
+    [{ source: { title: 'Notes', url: 'javascript:alert(1)' } }, /http or https/],
+    [{ reminders: { useDefaults: false } }, /useDefaults/],
+    [{ reminders: { overrides: [{ method: 'popup', minutes: 15, minute: 5 }] } }, /"minute\\?"/],
+    [{ extendedProperties: { private: { ['k'.repeat(MAX_PROPERTY_KEY + 1)]: 'v' } } }, /at most 44 characters/],
+    [{ extendedProperties: { shared: { key: 'v'.repeat(MAX_PROPERTY_VALUE + 1) } } }, /at most 1024 characters/],
+    // Each group is within the limit; only the combined total is over it.
+    [{ extendedProperties: { private: properties(MAX_PROPERTIES), shared: { extra: 'v' } } }, /at most 300 properties/],
+    [{ extendedProperties: { private: properties(20, MAX_PROPERTY_VALUE), shared: properties(20, MAX_PROPERTY_VALUE) } }, /at most 32768 bytes/],
+  ];
+  const invalidCreateTimes = [
+    [{}, /never both/],
+    [{ timeZone: 'America/Toronto' }, /never both/],
+    [{ date: '2026-12-22', dateTime: '2026-12-22T12:30:00Z' }, /never both/],
+    [{ date: '2026-02-30' }, /date/],
+    [{ dateTime: 'tomorrow at noon' }, /RFC 3339/],
+    [{ dateTime: '2026-12-22T12:30:00' }, /timeZone/],
+    [{ dateTime: '2026-12-22T12:30', timeZone: 'America/Toronto' }, /seconds/],
+    [{ dateTime: '2026-12-22T12:30:00', timeZone: 'America/Tornto' }, /timeZone/],
   ];
   const invalid = [
     ...calendarCases.map(([name, args]) => [name, { ...args, sendUpdate: 'none' }, /sendUpdate/]),
     ...invalidUpdates.map(([updates, message]) => ['calendar_update_event', { eventId: update.eventId, updates }, message]),
+    ...invalidCreateTimes.flatMap(([time, message]) => ['start', 'end'].map((field) => [
+      'calendar_create_event', { ...event, [field]: time }, message,
+    ])),
     ['calendar_create_event', { ...event, start: { dat: '2026-12-22' } }, /dat/],
     ['calendar_create_event', { ...event, attendees: ['invalid'] }, /email/i],
     ['calendar_create_event', { ...event, attendees: addresses(MAX_ATTENDEES + 1) }, /at most 100 addresses/],
@@ -594,7 +637,7 @@ test('Calendar and Gmail write schemas reject invalid arguments before requestin
   ];
   for (const [name, args, message] of invalid) {
     const result = await client.callTool({ name, arguments: args });
-    assert.equal(result.isError, true, name);
+    assert.equal(result.isError, true, `${name} accepted ${JSON.stringify(args).slice(0, 200)}`);
     assert.match(result.content[0].text, message);
   }
   assert.equal(getClient.mock.callCount(), 0);
@@ -621,7 +664,12 @@ test('Calendar and Gmail write schemas reject invalid arguments before requestin
     attendees: addresses(MAX_ATTENDEES).map((email) => ({ ...attendee, email })),
     recurrence: ['RRULE:FREQ=WEEKLY'],
     transparency: 'transparent',
-    extendedProperties: { private: { project: 'lunch' } },
+    extendedProperties: {
+      private: { ...properties(MAX_PROPERTIES - 2), ['k'.repeat(MAX_PROPERTY_KEY)]: 'v'.repeat(MAX_PROPERTY_VALUE) },
+      shared: { removed: null },
+    },
+    source: { title: 'Notes', url: 'https://example.com/notes' },
+    status: 'tentative',
     reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 15 }] },
   };
   const patch = await client.callTool({
@@ -630,6 +678,15 @@ test('Calendar and Gmail write schemas reject invalid arguments before requestin
   });
   assert.ok(!patch.isError, patch.content[0].text);
   assert.deepEqual(auth.requests[5].data, details);
+
+  const times = { start: details.start, end: details.end };
+  const timed = await client.callTool({ name: 'calendar_create_event', arguments: { ...event, ...times } });
+  assert.ok(!timed.isError, timed.content[0].text);
+  assert.deepEqual(auth.requests[6].data.start, times.start);
+  assert.deepEqual(auth.requests[6].data.end, times.end);
+  const zoneOnly = { start: { timeZone: 'America/Toronto' } };
+  const rezoned = await client.callTool({ name: 'calendar_update_event', arguments: { ...update, updates: zoneOnly } });
+  assert.ok(!rezoned.isError, rezoned.content[0].text);
 });
 
 for (const tool of ['gmail_send_email', 'gmail_create_draft']) {

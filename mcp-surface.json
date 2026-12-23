@@ -17,7 +17,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Creates a calendar event immediately and emails an invitation to each attendee by default. No confirmation step.",
+      "description": "Creates an event immediately and emails an invitation to each attendee by default. No confirmation step.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": false,
@@ -41,14 +41,15 @@
           },
           "end": {
             "additionalProperties": false,
-            "description": "Use dateTime or date.",
+            "description": "Use dateTime or date, never both.",
             "properties": {
               "date": {
                 "description": "YYYY-MM-DD. All-day end date is exclusive.",
+                "format": "date",
                 "type": "string"
               },
               "dateTime": {
-                "description": "RFC 3339 timestamp.",
+                "description": "RFC 3339 with seconds.",
                 "type": "string"
               },
               "timeZone": {
@@ -71,7 +72,7 @@
             "type": "array"
           },
           "sendUpdates": {
-            "description": "Email recipients. Default: \"all\".",
+            "description": "Who Google emails. Default: \"all\".",
             "enum": [
               "all",
               "externalOnly",
@@ -81,14 +82,15 @@
           },
           "start": {
             "additionalProperties": false,
-            "description": "Use dateTime or date.",
+            "description": "Use dateTime or date, never both.",
             "properties": {
               "date": {
                 "description": "YYYY-MM-DD. All-day end date is exclusive.",
+                "format": "date",
                 "type": "string"
               },
               "dateTime": {
-                "description": "RFC 3339 timestamp.",
+                "description": "RFC 3339 with seconds.",
                 "type": "string"
               },
               "timeZone": {
@@ -129,11 +131,11 @@
             "type": "string"
           },
           "eventId": {
-            "description": "ID from calendar_list_events.",
+            "description": "ID from calendar_list_events, not the title.",
             "type": "string"
           },
           "sendUpdates": {
-            "description": "Email recipients. Default: \"all\".",
+            "description": "Who Google emails. Default: \"all\".",
             "enum": [
               "all",
               "externalOnly",
@@ -188,7 +190,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Updates an event immediately and emails attendees by default.",
+      "description": "Updates an event immediately and emails attendees by default. attendees replaces the full guest list.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": false,
@@ -198,11 +200,11 @@
             "type": "string"
           },
           "eventId": {
-            "description": "ID from calendar_list_events.",
+            "description": "ID from calendar_list_events, not the title.",
             "type": "string"
           },
           "sendUpdates": {
-            "description": "Email recipients. Default: \"all\".",
+            "description": "Who Google emails. Default: \"all\".",
             "enum": [
               "all",
               "externalOnly",
@@ -212,12 +214,13 @@
           },
           "updates": {
             "additionalProperties": false,
-            "description": "Only fields to change. Set sendUpdates separately.",
+            "description": "Only fields to change, at least one. Set sendUpdates separately.",
             "properties": {
               "anyoneCanAddSelf": {
                 "type": "boolean"
               },
               "attendees": {
+                "description": "Replaces the full guest list.",
                 "items": {
                   "additionalProperties": false,
                   "properties": {
@@ -277,7 +280,7 @@
               },
               "end": {
                 "additionalProperties": false,
-                "description": "Date or RFC 3339 time. Local time needs a zone.",
+                "description": "date or RFC 3339 dateTime with seconds, never both. Local time needs a zone.",
                 "properties": {
                   "date": {
                     "format": "date",
@@ -443,7 +446,7 @@
               },
               "start": {
                 "additionalProperties": false,
-                "description": "Date or RFC 3339 time. Local time needs a zone.",
+                "description": "date or RFC 3339 dateTime with seconds, never both. Local time needs a zone.",
                 "properties": {
                   "date": {
                     "format": "date",
@@ -461,8 +464,7 @@
               "status": {
                 "enum": [
                   "confirmed",
-                  "tentative",
-                  "cancelled"
+                  "tentative"
                 ],
                 "type": "string"
               },
@@ -606,15 +608,15 @@
               "additionalProperties": false,
               "properties": {
                 "content": {
-                  "description": "Base64-encoded file content",
+                  "description": "Base64.",
                   "type": "string"
                 },
                 "filename": {
-                  "description": "Attachment file name including extension, e.g. \"report.pdf\".",
+                  "description": "Include the extension.",
                   "type": "string"
                 },
                 "mimeType": {
-                  "description": "MIME type, e.g. \"application/pdf\". Defaults to application/octet-stream.",
+                  "description": "Default: application/octet-stream.",
                   "type": "string"
                 }
               },
@@ -715,15 +717,15 @@
               "additionalProperties": false,
               "properties": {
                 "content": {
-                  "description": "Base64-encoded file content",
+                  "description": "Base64.",
                   "type": "string"
                 },
                 "filename": {
-                  "description": "Attachment file name including extension, e.g. \"report.pdf\".",
+                  "description": "Include the extension.",
                   "type": "string"
                 },
                 "mimeType": {
-                  "description": "MIME type, e.g. \"application/pdf\". Defaults to application/octet-stream.",
+                  "description": "Default: application/octet-stream.",
                   "type": "string"
                 }
               },
@@ -824,7 +826,7 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "properties": {
           "range": {
-            "description": "A1 range or start cell, e.g. \"Sheet1!A1\".",
+            "description": "A1 range or start cell, e.g. \"Sheet1!A1\". From a start cell, values overwrite right and down.",
             "type": "string"
           },
           "spreadsheetId": {
@@ -887,7 +889,7 @@
             "type": "integer"
           },
           "videoId": {
-            "description": "11 chars after \"v=\" or \"youtu.be/\".",
+            "description": "11-char video ID, not the full URL.",
             "type": "string"
           }
         },
@@ -945,7 +947,7 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "properties": {
           "channelId": {
-            "description": "24-char ID starting with \"UC\".",
+            "description": "ID starting with \"UC\", not the @handle or name.",
             "type": "string"
           },
           "handle": {
@@ -985,7 +987,7 @@
             "type": "string"
           },
           "videoId": {
-            "description": "11 chars after \"v=\" or \"youtu.be/\".",
+            "description": "11-char video ID, not the full URL.",
             "type": "string"
           }
         },
@@ -1008,7 +1010,7 @@
           "videoIds": {
             "description": "IDs to fetch.",
             "items": {
-              "description": "11 chars after \"v=\" or \"youtu.be/\".",
+              "description": "11-char video ID, not the full URL.",
               "type": "string"
             },
             "maxItems": 50,
@@ -1060,7 +1062,7 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "properties": {
           "channelId": {
-            "description": "24-char ID starting with \"UC\".",
+            "description": "ID starting with \"UC\", not the @handle or name.",
             "type": "string"
           },
           "maxResults": {
@@ -1114,7 +1116,7 @@
             "type": "string"
           },
           "videoId": {
-            "description": "11 chars after \"v=\" or \"youtu.be/\".",
+            "description": "11-char video ID, not the full URL.",
             "type": "string"
           }
         },
@@ -1147,7 +1149,7 @@
             "type": "string"
           },
           "videoId": {
-            "description": "11 chars after \"v=\" or \"youtu.be/\".",
+            "description": "11-char video ID, not the full URL.",
             "type": "string"
           }
         },
@@ -1246,7 +1248,7 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "properties": {
           "channelId": {
-            "description": "24-char ID starting with \"UC\".",
+            "description": "ID starting with \"UC\", not the @handle or name.",
             "type": "string"
           }
         },

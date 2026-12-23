@@ -136,7 +136,7 @@ Claude Desktop (`claude_desktop_config.json`):
 |---|---|---|
 | `calendar_list_events` | read-only | Events in a time range |
 | `calendar_create_event` | writes | Create an event; emails attendees unless `sendUpdates` says otherwise |
-| `calendar_update_event` | writes | Modify an existing event |
+| `calendar_update_event` | writes | Modify an existing event; `attendees` replaces the full guest list, and cancelling is left to `calendar_delete_event` |
 | `calendar_delete_event` | **destructive** | Remove an event and send cancellations |
 
 **Drive / Sheets**
