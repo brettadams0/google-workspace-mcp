@@ -16,6 +16,11 @@ recorded in [`mcp-surface.json`](mcp-surface.json).
   so it is now annotated `destructiveHint: true`. It was `false`, which tells a
   client the tool only adds to an event; clients that auto-approve
   non-destructive tools would have let `attendees: []` remove every guest.
+- `gmail_send_email`, `calendar_create_event`, `youtube_post_comment`,
+  `youtube_reply_to_comment` and `youtube_rate_video` are now annotated
+  `destructiveHint: true`. The first four reach other people and cannot be taken
+  back once seen; the last replaces the previous rating. Clients that prompt on
+  destructive tools will now ask before calling them.
 - `calendar_update_event` refuses an empty `updates`, a `source.url` that is not
   http or https, and `extendedProperties` past Google's documented limits.
 - `calendar_create_event` validates `start` and `end` before calling Google: one

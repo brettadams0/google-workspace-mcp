@@ -233,7 +233,7 @@ export function registerGmailTools(server, getClient) {
     'gmail_send_email',
     {
       title: 'Send Gmail email',
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
       description:
         'Sends Gmail immediately without review. Cannot be undone.',
       inputSchema: emailSchema,
