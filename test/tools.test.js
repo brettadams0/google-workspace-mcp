@@ -129,6 +129,17 @@ test('irreversible tools warn about it in their descriptions', () => {
   }
 });
 
+// calendar_update_event can empty the guest list (attendees replaces it) and
+// emails the attendees by default, so a client that auto-approves tools hinted
+// as non-destructive must not be allowed to call it unprompted.
+test('calendar_update_event is annotated destructive, like calendar_delete_event', () => {
+  const tools = collectTools();
+
+  for (const name of ['calendar_update_event', 'calendar_delete_event']) {
+    assert.equal(tools.get(name).config.annotations.destructiveHint, true, `${name} must set destructiveHint: true`);
+  }
+});
+
 test('gmail_create_draft is described as the reviewable alternative', () => {
   const { config } = collectTools().get('gmail_create_draft');
   assert.match(config.description, /draft/i);
