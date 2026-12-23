@@ -202,9 +202,9 @@ export const MAX_ATTACHMENTS = 10;
 
 export function registerGmailTools(server, getClient) {
   const attachmentShape = z.strictObject({
-    filename: z.string().describe('Attachment file name including extension, e.g. "report.pdf".'),
-    mimeType: z.string().optional().describe('MIME type, e.g. "application/pdf". Defaults to application/octet-stream.'),
-    content: z.string().describe('Base64-encoded file content'),
+    filename: z.string().describe('Include the extension.'),
+    mimeType: z.string().optional().describe('Default: application/octet-stream.'),
+    content: z.string().describe('Base64.'),
   });
 
   // Every array a tool accepts has a length cap. On Zod 3, an array with no cap

@@ -5,8 +5,8 @@ import { apiOptions, json } from './shared.js';
 // YouTube ids are all opaque strings of similar shape, so the useful thing to
 // say is where each one comes from and how to tell them apart — a channel id
 // passed where a playlist id belongs fails with an unhelpful 404.
-const VIDEO_ID = z.string().describe('11 chars after "v=" or "youtu.be/".');
-const CHANNEL_ID = z.string().describe('24-char ID starting with "UC".');
+const VIDEO_ID = z.string().describe('11-char video ID, not the full URL.');
+const CHANNEL_ID = z.string().describe('ID starting with "UC", not the @handle or name.');
 const PLAYLIST_ID = z.string().describe('Value after "list=" in the URL.');
 // Named `limitField` rather than `maxResults` so it doesn't shadow the handler
 // parameter of the same name further down.

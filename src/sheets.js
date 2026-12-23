@@ -63,7 +63,7 @@ export function registerSheetsTools(server, getClient) {
         spreadsheetId: SPREADSHEET_ID,
         range: z
           .string()
-          .describe('A1 range or start cell, e.g. "Sheet1!A1".'),
+          .describe('A1 range or start cell, e.g. "Sheet1!A1". From a start cell, values overwrite right and down.'),
         values: z
           // Both levels are capped: an uncapped array is the memory-exhaustion path
           // in GHSA-mrhx-c7xc-m3w5 (see gmail.js).
