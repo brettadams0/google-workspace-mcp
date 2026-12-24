@@ -228,7 +228,7 @@ export function registerCalendarTools(server, getClient) {
     'calendar_create_event',
     {
       title: 'Create calendar event',
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
       description:
         'Creates an event immediately and emails an invitation to each attendee by default. No confirmation step.',
       inputSchema: z.strictObject({
@@ -260,7 +260,7 @@ export function registerCalendarTools(server, getClient) {
     'calendar_update_event',
     {
       title: 'Update calendar event',
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
       description: 'Updates an event immediately and emails attendees by default. attendees replaces the full guest list.',
       inputSchema: z.strictObject({
         calendarId: CALENDAR_ID,

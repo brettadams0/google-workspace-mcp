@@ -53,7 +53,7 @@ A tool description is the only thing the model reads before deciding to call it,
 
 Every tool also declares [MCP tool annotations](https://modelcontextprotocol.io/specification/2025-06-18/server/tools) — `readOnlyHint`, `destructiveHint`, `idempotentHint` — so a client can auto-approve the reads and prompt for the rest.
 
-Several tools are externally visible under your real identity: `gmail_send_email` delivers to real inboxes, `calendar_create_event` emails invitations, and the YouTube comment tools post publicly. They are ordinary tools — but they're the ones where a mistake is visible to other people.
+Several tools are externally visible under your real identity: `gmail_send_email` delivers to real inboxes, `calendar_create_event` emails invitations, and the YouTube comment tools post publicly. A mistake there is visible to other people and can't be taken back once seen, so they are annotated `destructiveHint: true`, as are the tools that overwrite or delete something.
 
 ### Calendar invitations are actually sent
 
@@ -126,7 +126,7 @@ Claude Desktop (`claude_desktop_config.json`):
 
 | Tool | Effect | Purpose |
 |---|---|---|
-| `gmail_send_email` | writes | Send a real message — delivered immediately, not a draft |
+| `gmail_send_email` | **destructive** | Send a real message — delivered immediately, not a draft |
 | `gmail_create_draft` | writes | Compose without sending |
 | `gmail_list_drafts` | read-only | List existing drafts |
 
@@ -135,8 +135,8 @@ Claude Desktop (`claude_desktop_config.json`):
 | Tool | Effect | Purpose |
 |---|---|---|
 | `calendar_list_events` | read-only | Events in a time range |
-| `calendar_create_event` | writes | Create an event; emails attendees unless `sendUpdates` says otherwise |
-| `calendar_update_event` | writes | Modify an existing event; `attendees` replaces the full guest list, and cancelling is left to `calendar_delete_event` |
+| `calendar_create_event` | **destructive** | Create an event; emails attendees unless `sendUpdates` says otherwise |
+| `calendar_update_event` | **destructive** | Modify an existing event; `attendees` replaces the full guest list, and cancelling is left to `calendar_delete_event` |
 | `calendar_delete_event` | **destructive** | Remove an event and send cancellations |
 
 **Drive / Sheets**
@@ -156,8 +156,9 @@ Claude Desktop (`claude_desktop_config.json`):
 | `youtube_list_playlists` / `youtube_list_playlist_items` | read-only | Playlist contents |
 | `youtube_get_comments` / `youtube_list_subscriptions` | read-only | Comment threads, subscriptions |
 | `youtube_create_playlist` / `youtube_add_to_playlist` | writes | Build playlists |
-| `youtube_post_comment` / `youtube_reply_to_comment` | writes | Post publicly |
-| `youtube_rate_video` / `youtube_subscribe` | writes | Like / dislike / clear, subscribe |
+| `youtube_post_comment` / `youtube_reply_to_comment` | **destructive** | Post publicly |
+| `youtube_rate_video` | **destructive** | Like / dislike / clear; replaces the previous rating |
+| `youtube_subscribe` | writes | Subscribe to a channel |
 
 The exact schemas the model sees are in [`mcp-surface.json`](mcp-surface.json).
 

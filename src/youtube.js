@@ -222,7 +222,7 @@ export function registerYoutubeTools(server, getClient) {
     'youtube_post_comment',
     {
       title: 'Post a comment on a video',
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
       description: 'Posts a real top-level comment on a video immediately.',
       inputSchema: { videoId: VIDEO_ID, text: z.string().describe('Plain text.') },
     },
@@ -240,7 +240,7 @@ export function registerYoutubeTools(server, getClient) {
     'youtube_reply_to_comment',
     {
       title: 'Reply to a comment',
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
       description: 'Posts a real reply to an existing comment thread immediately.',
       inputSchema: {
         parentCommentId: z.string().describe('Top-level comment ID from youtube_get_comments.'),
@@ -258,7 +258,7 @@ export function registerYoutubeTools(server, getClient) {
     'youtube_rate_video',
     {
       title: 'Like / dislike a video',
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
       description: "Sets the authorized account's rating on a video immediately.",
       inputSchema: { videoId: VIDEO_ID, rating: z.enum(['like', 'dislike', 'none']).describe('"none" clears the rating.') },
     },

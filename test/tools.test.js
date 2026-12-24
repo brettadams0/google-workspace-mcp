@@ -129,6 +129,32 @@ test('irreversible tools warn about it in their descriptions', () => {
   }
 });
 
+// calendar_update_event can empty the guest list (attendees replaces it) and
+// emails the attendees by default, so a client that auto-approves tools hinted
+// as non-destructive must not be allowed to call it unprompted.
+test('calendar_update_event is annotated destructive, like calendar_delete_event', () => {
+  const tools = collectTools();
+
+  for (const name of ['calendar_update_event', 'calendar_delete_event']) {
+    assert.equal(tools.get(name).config.annotations.destructiveHint, true, `${name} must set destructiveHint: true`);
+  }
+});
+
+// destructiveHint: false tells a client the tool only adds. These overwrite
+// something, or put something in front of other people that cannot be taken
+// back once seen, so a client must be able to prompt before each of them.
+for (const [name, reason] of [
+  ['gmail_send_email', 'a sent message cannot be recalled'],
+  ['calendar_create_event', 'invitations are emailed by default'],
+  ['youtube_post_comment', 'the comment is public immediately'],
+  ['youtube_reply_to_comment', 'the reply is public immediately'],
+  ['youtube_rate_video', 'the new rating replaces the previous one'],
+]) {
+  test(`${name} is annotated destructive: ${reason}`, () => {
+    assert.equal(collectTools().get(name).config.annotations.destructiveHint, true);
+  });
+}
+
 test('gmail_create_draft is described as the reviewable alternative', () => {
   const { config } = collectTools().get('gmail_create_draft');
   assert.match(config.description, /draft/i);
