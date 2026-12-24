@@ -29,11 +29,14 @@ recorded in [`mcp-surface.json`](mcp-surface.json).
   of `date` or `dateTime`, a real date, and a time zone for local times. Both
   tools refuse a `dateTime` without seconds.
 - Calendar and Gmail write tools (`calendar_create_event`, `calendar_update_event`,
-  `gmail_send_email`, `gmail_create_draft`) reject arguments they do not define
-  instead of ignoring them. `calendar_update_event` checks `updates` against the
-  event fields it can write.
-- Tool descriptions are shorter, to keep the tool definitions inside the size
-  budget recorded in `mcp-surface.json` after the move to Zod 4.
+  `calendar_delete_event`, `gmail_send_email`, `gmail_create_draft`) reject
+  arguments they do not define instead of ignoring them. `calendar_update_event`
+  checks `updates` against the event fields it can write.
+- The input schemas of the other 18 tools no longer carry
+  `additionalProperties: false` in `tools/list`; all 23 did in 2.0.0. Zod 4's JSON
+  Schema output omits it from non-strict input objects.
+- Tool descriptions are shorter, to keep the tool definitions inside the
+  `mcp-surface` size limit (16,384 bytes by default) after the move to Zod 4.
 - CI uses `actions/checkout` and `actions/setup-node` v7.
 
 ### Security
@@ -121,6 +124,6 @@ recorded in [`mcp-surface.json`](mcp-surface.json).
 First public release: 23 tools across Gmail, Calendar, Drive, Sheets and
 YouTube, with offline tests and CI.
 
-[3.0.0]: https://github.com/brettadams0/google-workspace-mcp/compare/1f1fc45...HEAD
+[3.0.0]: https://github.com/brettadams0/google-workspace-mcp/compare/1f1fc45...v3.0.0
 [2.0.0]: https://github.com/brettadams0/google-workspace-mcp/compare/e259252...1f1fc45
 [1.0.0]: https://github.com/brettadams0/google-workspace-mcp/tree/e259252
