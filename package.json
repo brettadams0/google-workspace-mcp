@@ -15,13 +15,13 @@
     "surface:update": "mcp-surface node src/index.js --snapshot mcp-surface.json --update-snapshot"
   },
   "dependencies": {
-    "@googleapis/calendar": "^20.1.0",
+    "@googleapis/calendar": "^20.2.0",
     "@googleapis/drive": "^26.0.2",
-    "@googleapis/gmail": "^22.0.2",
-    "@googleapis/sheets": "^18.1.1",
+    "@googleapis/gmail": "^22.2.0",
+    "@googleapis/sheets": "^18.3.0",
     "@googleapis/youtube": "^40.0.1",
     "@modelcontextprotocol/sdk": "^1.32.3",
-    "google-auth-library": "^11.3.1",
+    "google-auth-library": "^11.4.1",
     "zod": "^4.6.7"
   },
   "keywords": [
@@ -62,7 +62,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.12.0",
-    "globals": "^17.13.0",
-    "mcp-surface": "^0.3.0"
+    "globals": "^17.15.0",
+    "mcp-surface": "^0.4.0"
   }
 }
