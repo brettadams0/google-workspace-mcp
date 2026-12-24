@@ -7,6 +7,14 @@ recorded in [`mcp-surface.json`](mcp-surface.json).
 
 ## [Unreleased]
 
+### Changed
+
+- `calendar_update_event` refuses nested objects that change nothing:
+  `extendedProperties` with no property set or cleared, and an empty `reminders`,
+  `source`, `focusTimeProperties` or `outOfOfficeProperties`. Clearing a field or
+  property with `null`, clearing a list with an empty array, and
+  `workingLocationProperties.homeOffice: {}` still work.
+
 ## [3.0.0] — 2026-12-23
 
 ### Changed
