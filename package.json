@@ -1,6 +1,6 @@
 {
   "name": "google-workspace-mcp",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "type": "module",
   "description": "MCP server giving Claude Code write access to Gmail, Calendar, Drive, Sheets and YouTube via a self-owned Google OAuth client",
   "main": "src/index.js",
