@@ -136,8 +136,14 @@ export function registerCalendarTools(server, getClient) {
       `Property values accept at most ${MAX_PROPERTY_VALUE} characters.`
     )
     .optional();
+  // These limits apply to one request, not to what the event already holds: a
+  // patch merges into the event's existing properties, so the event can end up
+  // with more than the limits allow across several requests.
   const extendedProperties = z.strictObject({ private: properties, shared: properties }).superRefine((groups, ctx) => {
     const entries = Object.values(groups).flatMap((group) => Object.entries(group ?? {}));
+    if (entries.length === 0) {
+      ctx.addIssue({ code: 'custom', message: 'extendedProperties must set or clear at least one property.' });
+    }
     const bytes = entries.reduce((sum, [key, value]) => sum + Buffer.byteLength(key) + Buffer.byteLength(value ?? ''), 0);
     if (entries.length > MAX_PROPERTIES) {
       ctx.addIssue({ code: 'custom', message: `extendedProperties accepts at most ${MAX_PROPERTIES} properties in total.` });
@@ -146,6 +152,12 @@ export function registerCalendarTools(server, getClient) {
       ctx.addIssue({ code: 'custom', message: `extendedProperties accepts at most ${MAX_PROPERTIES_BYTES} bytes in total.` });
     }
   });
+  // A nested object with no field set changes nothing. Not for workingLocationProperties.homeOffice,
+  // where an empty object is the value, so this is applied only to the objects below.
+  const changesSomething = (name) => [
+    (value) => Object.values(value).some((field) => field !== undefined),
+    `${name} must change at least one field.`,
+  ];
   const autoDecline = {
     autoDeclineMode: z.enum(['declineNone', 'declineAllConflictingInvitations', 'declineOnlyNewConflictingInvitations']).optional(),
     declineMessage: z.string().optional(),
@@ -185,13 +197,13 @@ export function registerCalendarTools(server, getClient) {
         method: z.enum(['email', 'popup']),
         minutes: z.number().int().min(0).max(40_320),
       })).max(5).optional(),
-    }).optional(),
-    source: z.strictObject({ title: z.string().optional(), url: z.url({ protocol: /^https?$/, error: 'source.url must be an http or https URL.' }).optional() }).optional(),
+    }).refine(...changesSomething('reminders')).optional(),
+    source: z.strictObject({ title: z.string().optional(), url: z.url({ protocol: /^https?$/, error: 'source.url must be an http or https URL.' }).optional() }).refine(...changesSomething('source')).optional(),
     focusTimeProperties: z.strictObject({
       ...autoDecline,
       chatStatus: z.enum(['available', 'doNotDisturb']).optional(),
-    }).optional(),
-    outOfOfficeProperties: z.strictObject(autoDecline).optional(),
+    }).refine(...changesSomething('focusTimeProperties')).optional(),
+    outOfOfficeProperties: z.strictObject(autoDecline).refine(...changesSomething('outOfOfficeProperties')).optional(),
     workingLocationProperties: z.strictObject({
       type: z.enum(['homeOffice', 'officeLocation', 'customLocation']),
       homeOffice: z.strictObject({}).optional(),

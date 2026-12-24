@@ -632,6 +632,13 @@ test('Calendar and Gmail write schemas reject invalid arguments before requestin
     [{ reminders: { overrides: [{ method: 'popup', minutes: 15, minute: 5 }] } }, /"minute\\?"/],
     [{ extendedProperties: { private: { ['k'.repeat(MAX_PROPERTY_KEY + 1)]: 'v' } } }, /at most 44 characters/],
     [{ extendedProperties: { shared: { key: 'v'.repeat(MAX_PROPERTY_VALUE + 1) } } }, /at most 1024 characters/],
+    // Nested objects that change nothing. homeOffice: {} below is the exception: it is the value.
+    [{ extendedProperties: {} }, /at least one property/],
+    [{ extendedProperties: { private: {}, shared: {} } }, /at least one property/],
+    [{ reminders: {} }, /reminders must change at least one field/],
+    [{ source: {} }, /source must change at least one field/],
+    [{ focusTimeProperties: {} }, /focusTimeProperties must change at least one field/],
+    [{ outOfOfficeProperties: {} }, /outOfOfficeProperties must change at least one field/],
     // Each group is within the limit; only the combined total is over it.
     [{ extendedProperties: { private: properties(MAX_PROPERTIES), shared: { extra: 'v' } } }, /at most 300 properties/],
     [{ extendedProperties: { private: properties(20, MAX_PROPERTY_VALUE), shared: properties(20, MAX_PROPERTY_VALUE) } }, /at most 32768 bytes/],
@@ -714,6 +721,22 @@ test('Calendar and Gmail write schemas reject invalid arguments before requestin
   const zoneOnly = { start: { timeZone: 'America/Toronto' } };
   const rezoned = await client.callTool({ name: 'calendar_update_event', arguments: { ...update, updates: zoneOnly } });
   assert.ok(!rezoned.isError, rezoned.content[0].text);
+
+  // Empty values that are real: null clears a field or property, an empty array clears a list, and
+  // homeOffice is an empty object by design.
+  const clears = [
+    { summary: null },
+    { extendedProperties: { private: { gone: null } } },
+    { attendees: [] },
+    { recurrence: [] },
+    { reminders: { overrides: [] } },
+    { workingLocationProperties: { type: 'homeOffice', homeOffice: {} } },
+  ];
+  for (const updates of clears) {
+    const cleared = await client.callTool({ name: 'calendar_update_event', arguments: { ...update, updates } });
+    assert.ok(!cleared.isError, `${JSON.stringify(updates)}: ${cleared.content[0].text}`);
+    assert.deepEqual(auth.requests.at(-1).data, updates);
+  }
 });
 
 for (const tool of ['gmail_send_email', 'gmail_create_draft']) {
