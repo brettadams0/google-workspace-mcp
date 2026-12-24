@@ -149,6 +149,7 @@ for (const [name, reason] of [
   ['youtube_post_comment', 'the comment is public immediately'],
   ['youtube_reply_to_comment', 'the reply is public immediately'],
   ['youtube_rate_video', 'the new rating replaces the previous one'],
+  ['sheets_write_range', 'it overwrites existing cells without confirmation'],
 ]) {
   test(`${name} is annotated destructive: ${reason}`, () => {
     assert.equal(collectTools().get(name).config.annotations.destructiveHint, true);

@@ -45,15 +45,15 @@ Every argument to these tools is model output, and a model that has just read a 
 
 Each of these has a test that builds the hostile input and asserts on the bytes that would go to Google.
 
-### Irreversible tools say so in their own descriptions
+### Tools that can't be taken back are marked destructive
 
-A tool description is the only thing the model reads before deciding to call it, so the warnings live there rather than in a confirmation layer the model can route around. From `src/gmail.js`:
+A tool description is the only thing the model reads before deciding to call it, so most of these tools say in their description that the effect is immediate, rather than relying on a confirmation layer the model can route around. From `src/gmail.js`:
 
-> *Sends an email immediately from the authorized Gmail account, optionally with file attachments. This is a real send with no draft/review step and cannot be undone.*
+> *Sends Gmail immediately without review. Cannot be undone.*
 
 Every tool also declares [MCP tool annotations](https://modelcontextprotocol.io/specification/2025-06-18/server/tools) — `readOnlyHint`, `destructiveHint`, `idempotentHint` — so a client can auto-approve the reads and prompt for the rest.
 
-Several tools are externally visible under your real identity: `gmail_send_email` delivers to real inboxes, `calendar_create_event` emails invitations, and the YouTube comment tools post publicly. A mistake there is visible to other people and can't be taken back once seen, so they are annotated `destructiveHint: true`, as are the tools that overwrite or delete something.
+Several tools are externally visible under your real identity: `gmail_send_email` delivers to real inboxes, `calendar_create_event` emails invitations, and the YouTube comment tools post publicly. A mistake there is visible to other people and can't be taken back once seen, so they are annotated `destructiveHint: true`, as are the tools that overwrite or delete something. The two YouTube comment tools' descriptions say the post is real and immediate but not that it is public, so rely on the annotation for those.
 
 ### Calendar invitations are actually sent
 

@@ -11,11 +11,14 @@ The server therefore treats every argument as untrusted input:
 
 - Values that end up in email headers may not contain line breaks.
 - Spreadsheet writes do not evaluate formulas unless explicitly asked to.
-- Tools with external, irreversible effects say so in their descriptions. Those,
-  and tools that overwrite or delete something, are annotated
-  `destructiveHint: true`, so a client can require confirmation for them.
+- Tools that send, post, overwrite or delete something are annotated
+  `destructiveHint: true`, so a client can require confirmation for them. Most of
+  their descriptions also say the effect is immediate. The two YouTube comment
+  tools say the post is real and immediate, but not that it is public or
+  permanent, so the annotation is what a client should rely on.
 
-The tests in `test/tools.test.js` cover each of these.
+`test/tools.test.js` covers the line-break and spreadsheet-formula checks, and
+pins `destructiveHint: true` on each of those tools.
 
 Credentials live in `credentials/`, which is git-ignored, and CI fails if a
 real credential file is ever tracked.

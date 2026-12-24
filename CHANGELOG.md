@@ -7,6 +7,8 @@ recorded in [`mcp-surface.json`](mcp-surface.json).
 
 ## [Unreleased]
 
+## [3.0.0] — 2026-12-23
+
 ### Changed
 
 - **Breaking:** `calendar_update_event` no longer accepts `status: "cancelled"`.
@@ -26,6 +28,34 @@ recorded in [`mcp-surface.json`](mcp-surface.json).
 - `calendar_create_event` validates `start` and `end` before calling Google: one
   of `date` or `dateTime`, a real date, and a time zone for local times. Both
   tools refuse a `dateTime` without seconds.
+- Calendar and Gmail write tools (`calendar_create_event`, `calendar_update_event`,
+  `calendar_delete_event`, `gmail_send_email`, `gmail_create_draft`) reject
+  arguments they do not define instead of ignoring them. `calendar_update_event`
+  checks `updates` against the event fields it can write.
+- The input schemas of the other 18 tools no longer carry
+  `additionalProperties: false` in `tools/list`; all 23 did in 2.0.0. Zod 4's JSON
+  Schema output omits it from non-strict input objects.
+- Tool descriptions are shorter, to keep the tool definitions inside the
+  `mcp-surface` size limit (16,384 bytes by default) after the move to Zod 4.
+- CI uses `actions/checkout` and `actions/setup-node` v7.
+
+### Security
+
+- Every array argument has a length cap (Gmail recipients 100 and attachments 10,
+  `sheets_write_range` 10,000 rows of 1,000 cells, Calendar attendees 100 and
+  recurrence lines 10), and a test fails on any array without one.
+- Zod is now 4.6.7. Zod 3 could run out of memory validating an oversized array
+  (GHSA-mrhx-c7xc-m3w5), and the fix exists only in Zod 4. The same `npm audit`
+  pass moved the MCP SDK to 1.32.3 and patched `cross-spawn`, `body-parser`,
+  `fast-uri`, `hono` and `@hono/node-server`.
+- Other dependency updates: `@googleapis/calendar` 20.2.0, `@googleapis/gmail`
+  22.2.0, `@googleapis/sheets` 18.3.0 and `google-auth-library` 11.4.1.
+
+### Documentation
+
+- `SECURITY.md` no longer says every irreversible tool warns in its description,
+  and lists only what `test/tools.test.js` covers. `README.md` quotes the
+  current `gmail_send_email` description.
 
 ## [2.0.0] — 2026-10-16
 
@@ -94,5 +124,6 @@ recorded in [`mcp-surface.json`](mcp-surface.json).
 First public release: 23 tools across Gmail, Calendar, Drive, Sheets and
 YouTube, with offline tests and CI.
 
-[2.0.0]: https://github.com/brettadams0/google-workspace-mcp/compare/e259252...HEAD
+[3.0.0]: https://github.com/brettadams0/google-workspace-mcp/compare/1f1fc45...v3.0.0
+[2.0.0]: https://github.com/brettadams0/google-workspace-mcp/compare/e259252...1f1fc45
 [1.0.0]: https://github.com/brettadams0/google-workspace-mcp/tree/e259252
